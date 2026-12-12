@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Megha Yadav · FirstClub Quick-Commerce Dashboard</title>
+<meta name="description" content="Quick-commerce performance dashboard (independent case study on FirstClub, Bengaluru): GMV, orders, AOV, delivery time and 30-minute SLA, cancellations, new vs repeat customers, category mix, promo ROI, forecast, alerts and period comparison. Illustrative data." />
+<meta name="theme-color" content="#11243f" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f3f5f8; --card:#fff; --ink:#0f1b2d; --muted:#64748b; --line:#e4e8ef;
+    --blue:#2563eb; --teal:#0e8f86; --coral:#d4564b; --amber:#c98a2b; --green:#1f9d57;
+    --purple:#4b57a8; --plum:#8a4f9e; --sky:#1f7fb6; --indigo:#36417e;
+    --good:#15803d; --watch:#b45309; --alert:#b91c1c; --star:#4338ca;
+    --navy:#11243f; --navy2:#1b3a63;
+    --shadow:0 1px 2px rgba(15,27,45,.05),0 4px 14px rgba(15,27,45,.06); --r:13px;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:'Inter',system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:50px}
+  h1,h2,h3,h4{font-family:'Poppins',sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+
+  header.hero{background:radial-gradient(circle at 88% -25%,rgba(37,99,235,.30),transparent 42%),linear-gradient(135deg,#0e1f38,#13294b 55%,#1b3a63);color:#fff;padding:18px 0 64px;position:relative;border-bottom:3px solid var(--blue)}
+  .hero-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo-chip{background:#fff;border-radius:12px;padding:7px 16px;display:flex;align-items:center;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+  .logo-chip img{height:58px;width:auto;display:block;object-fit:contain}
+  .hero-sub{font-size:12.5px;opacity:.82;letter-spacing:.4px;text-transform:uppercase;font-weight:600}
+  .hero-meta{margin-left:auto;text-align:right}
+  .hero-meta .mlabel{font-size:12px;opacity:.75}
+  .hero-meta .mname{font-family:'Poppins';font-size:19px;font-weight:700;line-height:1.2}
+  .hero-meta .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);padding:5px 11px;border-radius:999px;font-size:11.5px;margin-top:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 4px rgba(124,255,178,.25)}
+
+  /* date-range bar */
+  .daterow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:18px;position:relative}
+  .datechip{display:inline-flex;align-items:center;gap:8px;background:#fff;color:var(--navy);font-weight:700;font-size:13.5px;border:none;border-radius:11px;padding:10px 15px;cursor:pointer;box-shadow:var(--shadow);white-space:nowrap}
+  .datechip .calicon{font-size:16px}
+  .datechip small{font-weight:600;color:var(--muted);font-size:11.5px}
+  .rangelabel{color:#fff;font-size:13px;opacity:.92}
+  .rangelabel b{font-weight:700}
+  .dpanel{position:absolute;top:54px;left:0;z-index:100;background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:14px;display:none;min-width:330px}
+  .dpanel.open{display:block}
+  .presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .presets button{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:#f3f5f9;border:1px solid var(--line);border-radius:9px;padding:9px 6px;cursor:pointer}
+  .presets button:hover{background:#eef2ff;border-color:#c9d6f5}
+  .presets button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .customrow{display:flex;align-items:center;gap:7px;margin-top:11px;border-top:1px solid var(--line);padding-top:11px;flex-wrap:wrap}
+  .customrow input{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;color:var(--ink)}
+  .customrow .apply{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer}
+  .customrow{display:block}
+  .cal{width:266px;margin:0 auto}
+  .cal-label{font-size:11px;color:var(--muted);font-weight:600;margin-bottom:10px;text-align:center}
+  .cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .cal-nav button{border:1px solid var(--line);background:#fff;border-radius:8px;width:30px;height:28px;cursor:pointer;font-size:15px;color:var(--ink)}
+  .cal-nav button:hover{background:#eef2ff}
+  .cal-nav span{font-family:'Poppins';font-weight:700;font-size:13.5px}
+  .cal-dow{display:grid;grid-template-columns:repeat(7,34px);gap:4px;margin-bottom:5px;justify-content:center}
+  .cal-dow span{text-align:center;font-size:10.5px;color:var(--muted);font-weight:700}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,34px);gap:4px;justify-content:center}
+  .cal-cell{width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:12.5px;border-radius:8px;cursor:pointer;color:var(--ink)}
+  .cal-cell:hover{background:#eef2ff}
+  .cal-cell.empty{visibility:hidden;cursor:default}
+  .cal-cell.disabled{color:#cbd2de;cursor:not-allowed;background:none}
+  .cal-cell.inrange{background:#dbe6fb}
+  .cal-cell.end1,.cal-cell.end2,.cal-cell.single{background:var(--blue);color:#fff;font-weight:700}
+  .cal-foot{display:flex;align-items:center;justify-content:space-between;margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
+  .cal-foot #calSel{font-size:12px;color:var(--ink);font-weight:600}
+  .apply:disabled{opacity:.45;cursor:not-allowed}
+
+  nav.tabs{position:sticky;top:0;z-index:30;background:rgba(243,245,248,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .tabs-in{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:1180px;margin:0 auto;scrollbar-width:none}
+  .tabs-in::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:600;font-size:13.5px;padding:9px 15px;border-radius:999px;cursor:pointer}
+  .tab.active{background:var(--navy);color:#fff;border-color:transparent;box-shadow:var(--shadow)}
+
+  main{margin-top:-44px}
+  .rangenote{font-size:12px;color:var(--muted);margin:0 0 12px;font-weight:600}
+  .rangenote b{color:var(--ink)}
+  section.view{display:none;animation:fade .22s ease}
+  section.view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:13px}
+  .kpi{background:var(--card);border-radius:var(--r);padding:15px 16px 13px;box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#94a3b8)}
+  .kpi .lab{font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.4px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .kpi .ic{width:9px;height:9px;border-radius:50%;background:var(--c,#94a3b8)}
+  .kpi .val{font-family:'Poppins';font-weight:700;font-size:24px;margin-top:8px;line-height:1.05}
+  .kpi .sub{font-size:11px;color:var(--muted);margin-top:5px}
+  .kpi.span2{grid-column:span 2}
+
+  .grid2{display:grid;grid-template-columns:1.25fr .85fr;gap:13px;margin-top:13px}
+  .card{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);border:1px solid var(--line)}
+  .card h3{margin:0 0 2px;font-size:15px} .card .hint{font-size:12px;color:var(--muted);margin:0 0 12px}
+  .chartbox{position:relative;height:300px} .chartbox.sm{height:260px}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .search{flex:1;min-width:180px;border:1px solid var(--line);border-radius:11px;padding:10px 13px;font:inherit;font-size:14px}
+  .fsel{font:inherit;font-size:13px;font-weight:600;color:var(--ink);border:1px solid var(--line);border-radius:11px;padding:10px 13px;background:#fff;min-width:160px}
+  .mini-btn{font:inherit;font-size:13px;font-weight:700;border:none;border-radius:11px;padding:10px 14px;cursor:pointer;background:var(--blue);color:#fff}
+  .tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;min-width:880px;font-size:12.5px}
+  thead th{position:sticky;top:0;background:#fafbff;text-align:right;padding:11px 11px;font-weight:700;color:var(--muted);font-size:10.5px;letter-spacing:.3px;text-transform:uppercase;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line)}
+  thead th.l,tbody td.l{text-align:left}
+  thead th.sorted{color:var(--blue)}
+  tbody td{padding:10px 11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:#faf9ff}
+  .prod{display:flex;flex-direction:column;gap:1px;max-width:230px}
+  .prod .pn{font-weight:700;font-size:12.5px;font-family:'Poppins'}
+  .prod .sk{font-size:10.5px;color:var(--muted)}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700}
+  .b-star{background:#ede9fe;color:var(--star)} .b-good{background:#e7f8ee;color:var(--good)}
+  .b-watch{background:#fff4e3;color:var(--watch)} .b-alert{background:#fdeaea;color:var(--alert)}
+  .delx{margin-left:8px;border:none;background:#f1f3f7;color:#9aa3b2;width:20px;height:20px;border-radius:5px;cursor:pointer;font-size:14px;line-height:1;vertical-align:middle}
+  .delx:hover{background:#fde8e8;color:#dc2626}
+  .topline{background:linear-gradient(120deg,#11243f,#1b3a63);color:#fff;border-radius:var(--r);padding:14px 18px;margin-bottom:13px;box-shadow:var(--shadow)}
+  .topline .tl-head{font-family:'Poppins';font-weight:700;font-size:14px;display:flex;align-items:center;gap:10px;margin-bottom:11px}
+  .topline .tl-range{font-size:11px;font-weight:600;background:rgba(255,255,255,.15);padding:3px 9px;border-radius:999px}
+  .tl-stats{display:grid;grid-template-columns:repeat(8,1fr);gap:10px}
+  .tl-stats>div{display:flex;flex-direction:column;gap:2px;border-left:2px solid rgba(255,255,255,.15);padding-left:10px}
+  .tl-stats .tv{font-family:'Poppins';font-weight:700;font-size:16px;line-height:1.1}
+  .tl-stats .tk{font-size:10px;opacity:.8;text-transform:uppercase;letter-spacing:.3px}
+  @media(max-width:880px){.tl-stats{grid-template-columns:repeat(4,1fr)}}
+  .chan{display:inline-block;font-size:9.5px;font-weight:700;color:#fff;border-radius:5px;padding:1px 5px;margin-left:4px}
+  .chan.SP{background:var(--blue)} .chan.SB{background:var(--purple)} .chan.SD{background:var(--teal)}
+
+  /* campaigns */
+  .camp-group{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden}
+  .camp-head{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fafbfd;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .camp-head .pname{font-family:'Poppins';font-weight:600;font-size:14px}
+  .camp-head .pasin{font-size:11px;color:var(--muted)}
+  .camp-head .pcount{margin-left:auto;font-size:12px;color:var(--blue);font-weight:700}
+  .camp-row{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f1f3f7;font-size:13px}
+  .camp-row:last-child{border-bottom:none}
+  .ctype{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;background:#eef1f7;color:#475569;min-width:46px;text-align:center}
+  .ctype.Auto{background:#e8f1ff;color:#2563eb} .ctype.Video{background:#fdeaf2;color:#b5417f}
+  .ctype.PT{background:#eafaf3;color:#15803d} .ctype.Exact{background:#fff2e0;color:#b45309}
+  .ctype.Manual{background:#eef0f7;color:#4b57a8} .ctype.SB{background:#ede9fe;color:#6d28d9}
+  .pendline{padding:9px 16px;font-size:11.5px;color:var(--muted);background:#fffdf5}
+  .camp-head .addcamp{border:1px solid #cdd9f5;background:#fff;color:var(--blue);border-radius:8px;padding:5px 11px;font:inherit;font-size:11px;font-weight:700;cursor:pointer;margin-left:8px}
+  .camp-row .cn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cstatus{margin-left:auto;border:none;border-radius:999px;padding:4px 12px;font:inherit;font-size:10.5px;font-weight:700;cursor:pointer;text-transform:capitalize;min-width:64px}
+  .cstatus.s-active{background:#e7f8ee;color:#15803d} .cstatus.s-paused{background:#fff4e3;color:#b45309} .cstatus.s-draft{background:#eef0f7;color:#64748b}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .stat{background:#fff;border-radius:13px;padding:14px 15px;box-shadow:var(--shadow);border:1px solid var(--line);border-top:3px solid var(--c,#94a3b8)}
+  .stat .t{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+  .stat .p{font-family:'Poppins';font-weight:700;font-size:15px;margin-top:6px;line-height:1.2}
+  .stat .d{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .winner{position:relative} .winner .medal{position:absolute;top:10px;right:12px;font-size:18px}
+
+  .alert-card{background:#fff;border-radius:13px;padding:14px 16px;box-shadow:var(--shadow);border:1px solid var(--line);border-left:5px solid var(--c,#94a3b8);margin-bottom:11px}
+  .alert-card .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+  .alert-card .sku{font-weight:700;font-family:'Poppins';font-size:14px}
+  .alert-card ul{margin:9px 0 0;padding-left:18px;font-size:12.5px;color:#3a4658}
+  .alert-card li{margin:4px 0} .alert-card li b{color:var(--ink)}
+  .empty{padding:30px;text-align:center;color:var(--muted);background:#fff;border-radius:var(--r);box-shadow:var(--shadow)}
+  .delta{font-weight:700;font-size:12px} .up{color:var(--good)} .down{color:var(--alert)} .flat{color:var(--muted)}
+  .cmp-pick{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;font-size:13px}
+  .cmp-pick .seg{display:inline-flex;gap:6px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:11px;padding:7px 10px;box-shadow:var(--shadow)}
+  .cmp-pick input,.cmp-pick select{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:7px;padding:6px 8px}
+  .cmp-pick .cust{display:none;align-items:center;gap:6px}
+  .foot{margin-top:22px;text-align:center;font-size:11.5px;color:var(--muted)}
+  @media(max-width:880px){.kpis,.stat-grid{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+
+  /* ---- edit mode + gating ---- */
+  .editbtn{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:6px 13px;font:inherit;font-size:12px;font-weight:700;cursor:pointer;margin-bottom:9px}
+  .editbtn:hover{background:rgba(255,255,255,.24)}
+  .editbtn.on{background:#1f9d57;border-color:#1f9d57}
+  body:not(.edit-on) .edit-only{display:none!important}
+  body:not(.edit-on) .cstatus{cursor:default}
+  /* ---- pin modal ---- */
+  .pin-back{position:fixed;inset:0;background:rgba(8,15,28,.55);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:200;padding:18px}
+  .pin-back.open{display:flex}
+  .pin-card{background:#fff;border-radius:18px;padding:24px 22px 20px;width:300px;max-width:100%;box-shadow:0 24px 70px rgba(0,0,0,.4);position:relative;text-align:center}
+  .pin-x{position:absolute;top:9px;right:13px;border:none;background:none;font-size:23px;color:#9aa3b2;cursor:pointer;line-height:1}
+  .pin-title{font-family:'Poppins';font-weight:700;font-size:17px;color:var(--ink)}
+  .pin-sub{font-size:12px;color:var(--muted);margin-top:4px}
+  .pin-dots{display:flex;gap:11px;justify-content:center;margin:18px 0 4px}
+  .pin-dots span{width:13px;height:13px;border-radius:50%;border:2px solid #cbd5e1;transition:.12s}
+  .pin-dots span.f{background:var(--blue);border-color:var(--blue)}
+  .pin-card.err .pin-dots{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+  .pin-err{font-size:12px;color:var(--alert);height:16px;margin:4px 0;font-weight:600}
+  .pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+  .pin-pad button{font:inherit;font-size:20px;font-weight:700;font-family:'Poppins';color:var(--ink);background:#f3f5f9;border:1px solid var(--line);border-radius:12px;padding:13px 0;cursor:pointer}
+  .pin-pad button:hover{background:#eef2ff}
+  .pin-pad button.ghost{background:none;border:none;cursor:default}
+  /* ---- upload ---- */
+  .up-grid{display:grid;grid-template-columns:1.3fr .9fr;gap:14px}
+  @media(max-width:880px){.up-grid{grid-template-columns:1fr}}
+  .drop{border:2px dashed #c4d0e6;border-radius:14px;background:#fff;padding:30px 18px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.drag{border-color:var(--blue);background:#f5f8ff}
+  .drop .big{font-family:'Poppins';font-weight:700;font-size:16px;color:var(--ink)}
+  .drop .sm{font-size:12.5px;color:var(--muted);margin-top:5px}
+  .up-files{display:grid;gap:8px}
+  .up-file{display:flex;align-items:center;gap:9px;background:#fff;border:1px solid var(--line);border-radius:11px;padding:9px 12px;font-size:13px;box-shadow:var(--shadow);flex-wrap:wrap}
+  .up-file .fn{font-weight:600;flex:1;min-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .up-file .tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px}
+  .up-file .tag.SP{background:#e8f1ff;color:#2563eb}.up-file .tag.SB{background:#ede9fe;color:#6d28d9}
+  .up-file .tag.SD{background:#e6f7f5;color:#0e8f86}
+  .up-file .tag.BR{background:#eafaf3;color:#15803d}.up-file .tag.skip{background:#fdeaea;color:#b91c1c}
+  .up-file input[type=date]{font:inherit;font-size:12px;border:1px solid var(--line);border-radius:7px;padding:5px 7px;color:var(--ink)}
+  .up-file .meta{font-size:11.5px;color:var(--muted)}
+  .up-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .up-actions button{font:inherit;font-weight:700;font-size:13px;border:1px solid transparent;border-radius:11px;padding:11px 16px;cursor:pointer}
+  .up-apply{background:var(--blue);color:#fff}.up-apply:disabled{opacity:.45;cursor:not-allowed}
+  .up-reset{background:#fff;border-color:var(--line)!important;color:var(--ink)}
+  .up-dl{background:#11243f;color:#fff}
+  .up-note{font-size:12px;color:#6b5b2a;line-height:1.55;background:#fffdf5;border:1px solid #f0e6c8;border-radius:11px;padding:11px 13px}
+  .up-ok{background:#e7f8ee;border:1px solid #bfe6cd;color:#15803d;border-radius:11px;padding:11px 13px;font-size:13px;font-weight:600;line-height:1.5}
+  .up-bad{background:#fdeaea;border:1px solid #f3c2c2;color:#b91c1c;border-radius:11px;padding:11px 13px;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="logo-chip"><img id="brandLogo" alt="FirstClub case study" /></div>
+      <div><div class="hero-sub">Quick Commerce · Performance Dashboard</div></div>
+      <div class="hero-meta">
+        <button id="editToggle" class="editbtn"><span id="editIcon">🔒</span><span id="editLabel">View only</span></button>
+        <div class="mlabel">Data &amp; Business Analyst</div>
+        <div class="mname" id="mgr">Megha Yadav</div>
+        <div class="pill"><span class="dot"></span><span id="freshness">Data till —</span></div>
+      </div>
+    </div>
+    <div class="daterow">
+      <button class="datechip" id="dateChip"><span class="calicon">📅</span><span id="dateChipText">—</span><span style="opacity:.5">▾</span></button>
+      <div class="rangelabel" id="rangeLabelTop"></div>
+      <div class="dpanel" id="dpanel">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px">Quick ranges</div>
+        <div class="presets" id="presets"></div>
+        <div class="customrow">
+          <div class="cal">
+            <div class="cal-label">Custom range — click a start date, then an end date</div>
+            <div class="cal-nav"><button type="button" id="calPrev">‹</button><span id="calTitle"></span><button type="button" id="calNext">›</button></div>
+            <div class="cal-dow"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+            <div class="cal-grid" id="calGrid"></div>
+            <div class="cal-foot"><span id="calSel">Pick a start date…</span><button class="apply" id="calApply" disabled>Apply</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs"><div class="tabs-in" id="tabbar">
+  <button class="tab active" data-v="overview">Overview</button>
+  <button class="tab" data-v="products">Categories &amp; Zones</button>
+  <button class="tab" data-v="campaigns">Campaigns</button>
+  <button class="tab" data-v="forecast">Forecast</button>
+  <button class="tab" data-v="summary">Summary</button>
+  <button class="tab" data-v="alerts">Alerts</button>
+  <button class="tab" data-v="compare">Compare</button>
+</div></nav>
+
+<main class="wrap">
+  <p class="rangenote" id="rangeNote"></p>
+
+  <section class="view active" id="v-overview">
+    <div class="kpis" id="kpiRow1"></div>
+    <div class="kpis" id="kpiRow2"></div>
+    <div class="kpis" id="kpiRow3"></div>
+    <div class="grid2">
+      <div class="card"><h3>Top categories — Promo Spend, Promo GMV &amp; ROI</h3><p class="hint">Discount and marketing spend vs the GMV it drove (top 10 by promo spend). ROI line on right axis.</p><div class="chartbox"><canvas id="chTop"></canvas></div></div>
+      <div class="card"><h3>GMV share by category</h3><p class="hint">Where the basket value comes from.</p><div class="chartbox"><canvas id="chShare"></canvas></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Delivery time &amp; on-time rate by zone</h3><p class="hint">Bars = average minutes from order to doorstep (dashed line = 30-min promise). Line = % delivered within 30 min.</p><div class="chartbox"><canvas id="chAcos"></canvas></div></div>
+      <div class="card"><h3>New vs repeat orders</h3><p class="hint">Orders split by first-time and returning customers (centre = total orders).</p><div class="chartbox sm"><canvas id="chAdOrg"></canvas></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-products">
+    <div class="toolbar">
+      <input class="search" id="search" placeholder="Search category / zone / code…" />
+      <div class="fsel" style="padding:0;border:none;background:none"><select class="fsel" id="statusFilter"><option value="all">All status</option><option value="alert">Needs attention</option><option value="watch">Watch</option><option value="good">Healthy</option></select></div>
+    </div>
+    <div id="topline"></div>
+    <div class="tablewrap"><table id="ptable"><thead><tr>
+      <th class="l" data-k="name">Category</th><th data-k="gmv">GMV</th><th data-k="share">GMV Share</th>
+      <th data-k="items">Items</th><th data-k="pen">Basket %</th>
+      <th data-k="promo">Promo Spend</th><th data-k="promoGmv">Promo GMV</th><th data-k="roi">Promo ROI</th>
+      <th data-k="burn">Discount Burn</th><th data-k="qcr">Quality Refunds</th><th class="l" data-k="status">Status</th>
+    </tr></thead><tbody id="pbody"></tbody></table></div>
+    <div class="tablewrap" style="margin-top:14px"><table id="ztable"><thead><tr>
+      <th class="l" data-k="name">Delivery zone</th><th data-k="orders">Orders</th><th data-k="delivered">Delivered</th>
+      <th data-k="avgDel">Avg Delivery</th><th data-k="otp">On-time ≤30m</th><th data-k="cr">Cancel Rate</th>
+      <th data-k="repeat">Repeat %</th><th data-k="newOrd">New Customers</th><th data-k="promoRate">Promo Orders</th><th class="l" data-k="status">Status</th>
+    </tr></thead><tbody id="zbody"></tbody></table></div>
+  </section>
+
+  <section class="view" id="v-campaigns">
+    <div class="toolbar"><input class="search" id="campSearch" placeholder="Search campaign / category…" /><select class="fsel" id="campProd"></select></div>
+    <div id="campWrap"></div>
+  </section>
+
+  <section class="view" id="v-forecast">
+    <div class="stat-grid" id="fcBoxes"></div>
+    <div class="card">
+      <h3>Daily GMV</h3>
+      <p class="hint">Pick a month. Solid = actual daily GMV · dashed = projection to month-end (current month only).</p>
+      <div class="toolbar" id="fcMonths" style="margin:6px 0 4px"></div>
+      <div class="chartbox" style="height:330px"><canvas id="chForecast"></canvas></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-summary">
+    <div class="card" style="margin-bottom:14px"><h3>Business summary</h3><p class="hint" id="sumText" style="font-size:13.5px;color:#3a4658;line-height:1.6">—</p></div>
+    <div class="stat-grid" id="sumBoxes"></div>
+  </section>
+
+  <section class="view" id="v-alerts"><div id="alertWrap"></div></section>
+
+  <section class="view" id="v-compare"><div id="cmpWrap"></div></section>
+
+  <div class="foot">FirstClub · Quick-commerce performance dashboard by Megha Yadav, Data &amp; Business Analyst · Bengaluru &amp; Hyderabad, daily category and delivery-zone data · figures in ₹.<br>Independent case study. Illustrative data, not affiliated with FirstClub.</div>
+</main>
+
+<div class="pin-back" id="pinModal">
+  <div class="pin-card" id="pinCard">
+    <button class="pin-x" id="pinClose">×</button>
+    <div class="pin-title">Editor access</div>
+    <div class="pin-sub">Enter the 6-digit passcode to upload &amp; edit</div>
+    <div class="pin-dots" id="pinDots"></div>
+    <div class="pin-err" id="pinErr"></div>
+    <div class="pin-pad" id="pinPad"></div>
+  </div>
+</div>
+
+<script>
+// brand mark as data URI
+window.LOGOS = {"brand": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMDAiIGhlaWdodD0iMTE4IiB2aWV3Qm94PSIwIDAgMzAwIDExOCI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTggMjcpIj48cmVjdCB4PSIwIiB5PSIxNCIgd2lkdGg9IjU2IiBoZWlnaHQ9IjQ0IiByeD0iOSIgZmlsbD0iIzExMjQzZiIvPjxwYXRoIGQ9Ik0xNCAxNCBDMTQgLTIgNDIgLTIgNDIgMTQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzExMjQzZiIgc3Ryb2tlLXdpZHRoPSI2IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTcgMzcgbDggOCBsMTUgLTE2IiBmaWxsPSJub25lIiBzdHJva2U9IiM3Q0ZGQjIiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjx0ZXh0IHg9IjkwIiB5PSI2MiIgZm9udC1mYW1pbHk9IlBvcHBpbnMsQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzNCIgZm9udC13ZWlnaHQ9IjcwMCIgZmlsbD0iIzExMjQzZiI+Rmlyc3RDbHViPC90ZXh0Pjx0ZXh0IHg9IjkxIiB5PSI4NiIgZm9udC1mYW1pbHk9IkFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIuNSIgbGV0dGVyLXNwYWNpbmc9IjIuNiIgZmlsbD0iIzI1NjNlYiI+Q0FTRSBTVFVEWSDCtyBCRU5HQUxVUlU8L3RleHQ+PC9zdmc+"};
+</script>
+<script>
+// Daily category and delivery-zone data (synthetic)
+window.DASHBOARD_DATA = {"brand":{"name":"FirstClub","manager":"Megha Yadav"},"meta":{"latestDate":"2026-12-10","currency":"INR","note":"Synthetic daily data for an independent case study. Not FirstClub data."},"cats":{"EXF":"Exotic Fruits","FRU":"Fresh Fruits","VEG":"Fresh Vegetables","DAI":"Dairy & Eggs","BAK":"Bakery & Breads","MEA":"Meat & Seafood","SNK":"Snacks & Chocolates","BEV":"Beverages & Coffee","STA":"Staples (Lab-tested)","BRK":"Breakfast & Spreads","FRZ":"Frozen & Ready-to-eat","PCR":"Personal Care","HMK":"Home & Kitchen","GFT":"Gifting & Hampers","CAF":"FirstClub Caf\u00e9"},"zones":{"IND":{"n":"Indiranagar","city":"BLR","open":null},"KOR":{"n":"Koramangala","city":"BLR","open":null},"HSR":{"n":"HSR Layout","city":"BLR","open":null},"WHF":{"n":"Whitefield","city":"BLR","open":null},"JPN":{"n":"JP Nagar","city":"BLR","open":null},"JAY":{"n":"Jayanagar","city":"BLR","open":null},"HEB":{"n":"Hebbal","city":"BLR","open":null},"SAR":{"n":"Sarjapur Road","city":"BLR","open":null},"MAL":{"n":"Malleshwaram","city":"BLR","open":null},"BEL":{"n":"Bellandur","city":"BLR","open":null},"YEL":{"n":"Yelahanka","city":"BLR","open":null},"JUB":{"n":"Jubilee Hills (HYD)","city":"HYD","open":null},"GAC":{"n":"Gachibowli (HYD)","city":"HYD","open":null},"KON":{"n":"Kondapur (HYD)","city":"HYD","open":"2026-11-16"}},"days":[{"date":"2026-10-01","c":[["EXF",1051822,3872,2608,28363,298933,57],["FRU",871511,6095,3602,22841,214925,89],["VEG",997039,16876,5008,22611,213101,107],["DAI",1153485,12490,5622,19516,207604,41],["BAK",642773,4283,3126,21484,157318,39],["MEA",751231,1839,1231,49552,280424,30],["SNK",888912,5170,3391,41649,340530,12],["BEV",606988,2930,2179,25609,187539,6],["STA",941841,3770,2760,15574,184433,11],["BRK",513540,1913,1727,14040,146761,5],["FRZ",413532,1820,1018,35440,171227,10],["PCR",507956,1531,960,31874,216374,2],["HMK",396542,789,607,38564,194979,3],["GFT",204918,152,169,23413,99796,1],["CAF",320494,1608,841,13344,97192,10]],"z":[["IND",972,169,20,882,22189,270],["KOR",978,191,14,921,21377,237],["HSR",870,173,18,813,18921,219],["WHF",865,150,17,532,24163,222],["JPN",634,122,13,524,15733,166],["JAY",665,132,12,628,14227,169],["HEB",665,134,10,526,17070,162],["SAR",755,128,18,525,20204,193],["MAL",454,89,7,434,9463,122],["BEL",809,154,14,640,20696,202],["YEL",423,83,7,354,10488,115],["JUB",459,230,11,388,11140,183],["GAC",365,194,8,265,9635,145]]},{"date":"2026-10-02","c":[["EXF",1138826,4204,2769,34373,358893,59],["FRU",936885,6850,4030,21221,230222,93],["VEG",1098151,18573,5273,25843,255668,113],["DAI",1146185,12567,5512,15765,223304,48],["BAK",679529,4879,3287,17092,165813,43],["MEA",758879,1830,1291,47802,281144,27],["SNK",855997,4779,3275,46581,357162,11],["BEV",642234,2951,2376,25005,219508,7],["STA",989771,4221,2818,16352,189465,12],["BRK",517043,1927,1644,12412,132128,4],["FRZ",427939,1845,1069,41514,177136,12],["PCR",535393,1719,1007,34406,224585,2],["HMK",449105,915,640,39679,203393,3],["GFT",227290,162,188,29337,115820,2],["CAF",330667,1749,848,13701,105087,13]],"z":[["IND",1011,190,16,945,22320,277],["KOR",1195,233,23,1091,27139,293],["HSR",949,184,17,831,22664,250],["WHF",833,170,19,419,24280,208],["JPN",680,116,13,617,15563,181],["JAY",581,120,12,543,12640,150],["HEB",613,113,12,480,15704,166],["SAR",861,162,27,568,23206,217],["MAL",566,99,10,533,12204,152],["BEL",871,156,15,767,20722,241],["YEL",380,70,6,307,9635,96],["JUB",398,211,7,325,9993,156],["GAC",347,186,4,257,9227,133]]},{"date":"2026-10-03","c":[["EXF",1194982,4589,2795,37452,391440,66],["FRU",1064001,7445,4314,30374,290224,87],["VEG",1110160,17795,5274,23356,225237,100],["DAI",1364902,14883,6447,19323,262979,60],["BAK",677290,4533,3116,19881,161876,31],["MEA",860949,1985,1407,49098,271206,34],["SNK",983203,5872,3615,44286,373684,9],["BEV",678208,3229,2366,26478,202059,8],["STA",1023521,4105,2823,15552,194658,9],["BRK",605808,2408,1942,20613,178818,6],["FRZ",447724,1935,1145,35391,179224,10],["PCR",611039,1881,1095,35379,220951,2],["HMK",468186,1024,672,38096,202178,4],["GFT",240518,170,204,28228,114690,1],["CAF",358932,1972,906,16045,107104,15]],"z":[["IND",1124,212,26,950,27352,296],["KOR",1221,234,23,1077,28905,313],["HSR",1043,187,18,906,25099,287],["WHF",885,163,24,508,24925,246],["JPN",743,149,15,582,19022,204],["JAY",694,122,13,632,15836,187],["HEB",654,128,12,420,18077,162],["SAR",788,141,24,447,22157,215],["MAL",634,114,12,554,15139,153],["BEL",911,169,16,588,25174,219],["YEL",354,69,7,258,9365,88],["JUB",359,181,6,277,9301,142],["GAC",395,205,8,281,10536,147]]},{"date":"2026-10-04","c":[["EXF",1335947,5193,3208,35141,413753,58],["FRU",1044667,7146,4265,25909,286363,82],["VEG",1095705,17302,5313,25030,253010,110],["DAI",1298201,13533,6155,20179,250476,55],["BAK",721458,4955,3353,21848,189887,39],["MEA",844556,2083,1419,43015,281622,27],["SNK",1015906,6001,3563,51318,397777,10],["BEV",758257,3760,2761,29940,260126,10],["STA",1135153,4545,3106,16023,227409,15],["BRK",573145,2300,1756,16442,154780,6],["FRZ",470986,1995,1178,38107,193286,11],["PCR",628386,1990,1082,39855,247429,2],["HMK",515012,1028,740,45427,243415,4],["GFT",245388,177,195,32945,118559,2],["CAF",361372,1817,899,14794,104358,12]],"z":[["IND",1168,236,20,1070,26564,326],["KOR",1116,215,20,996,26132,299],["HSR",993,176,15,896,23124,268],["WHF",965,177,20,450,28608,252],["JPN",699,122,12,568,17621,191],["JAY",724,146,13,651,16818,201],["HEB",638,127,13,493,16436,154],["SAR",727,140,18,562,18596,202],["MAL",590,122,11,513,14148,154],["BEL",921,173,13,633,25083,255],["YEL",437,77,8,345,11164,121],["JUB",496,267,9,335,13504,190],["GAC",450,226,6,322,12089,174]]},{"date":"2026-10-05","c":[["EXF",1122472,4452,2720,28223,349272,72],["FRU",884138,6263,3824,21865,211163,87],["VEG",998959,16239,5015,29199,238103,88],["DAI",1115185,12726,5542,17472,212104,46],["BAK",638935,4484,3184,14880,140118,34],["MEA",712263,1748,1253,41770,258488,35],["SNK",855159,4897,3324,44744,319198,10],["BEV",655549,3278,2412,24542,211043,6],["STA",915211,3772,2805,11521,166953,12],["BRK",538383,2065,1716,16539,147536,6],["FRZ",397187,1713,1004,35372,177068,10],["PCR",545853,1672,991,30279,213060,2],["HMK",412780,882,630,36374,198747,4],["GFT",217017,161,182,28870,107591,2],["CAF",300460,1571,794,10779,83670,14]],"z":[["IND",1071,222,22,1003,23207,259],["KOR",1131,204,14,1023,26405,305],["HSR",911,163,17,818,21162,226],["WHF",809,151,18,551,21855,207],["JPN",562,112,15,501,12927,144],["JAY",584,104,12,539,13010,147],["HEB",571,106,10,446,14688,147],["SAR",701,122,21,455,19027,193],["MAL",522,103,9,456,12498,136],["BEL",864,165,16,721,21380,228],["YEL",429,77,9,364,10453,110],["JUB",424,222,7,364,10318,160],["GAC",427,227,10,331,10933,158]]},{"date":"2026-10-06","c":[["EXF",1214637,4382,2911,28672,355715,71],["FRU",858418,6380,3652,23810,241500,87],["VEG",1046886,16856,5274,25457,224091,114],["DAI",1152545,12989,5510,18544,227349,39],["BAK",636959,4235,3008,20659,160025,29],["MEA",771896,1758,1276,41871,261426,32],["SNK",787809,4349,2921,37298,274565,8],["BEV",613566,2994,2274,26064,211252,6],["STA",936107,3981,2805,14827,192270,13],["BRK",530554,2031,1680,17393,161052,6],["FRZ",409411,1722,1045,38592,172452,9],["PCR",540955,1763,1051,27689,202198,2],["HMK",448709,926,682,40097,213217,5],["GFT",209943,154,185,32476,108989,2],["CAF",307062,1687,806,11759,91069,13]],"z":[["IND",998,170,13,927,22448,255],["KOR",1033,182,17,954,23219,281],["HSR",1055,185,23,956,24053,257],["WHF",856,178,22,534,23630,206],["JPN",597,117,9,530,14141,161],["JAY",554,105,10,534,11063,142],["HEB",648,135,8,526,16476,164],["SAR",872,179,22,638,22841,214],["MAL",537,104,11,491,12136,131],["BEL",879,159,21,718,21848,222],["YEL",324,59,5,277,7916,82],["JUB",421,220,6,329,10884,164],["GAC",360,190,8,265,9442,130]]},{"date":"2026-10-07","c":[["EXF",1245750,4478,3044,35885,410207,56],["FRU",972609,7170,3903,22889,240801,85],["VEG",1072555,18202,5225,24899,250143,98],["DAI",1255879,13828,6018,15965,208133,54],["BAK",619547,4445,2919,19229,142175,37],["MEA",757672,1867,1247,39700,268904,34],["SNK",850462,4732,3330,38276,304253,11],["BEV",614090,2929,2160,25213,198782,7],["STA",948037,4075,2809,13887,179712,10],["BRK",508625,1902,1620,13130,142819,5],["FRZ",443303,1984,1106,45279,193022,9],["PCR",515217,1607,993,38796,215031,2],["HMK",457518,971,669,35141,197961,4],["GFT",227077,167,184,31960,107216,2],["CAF",335924,1756,822,15610,104627,11]],"z":[["IND",1022,184,20,965,21765,260],["KOR",1194,239,19,1123,26015,308],["HSR",943,162,14,892,20362,239],["WHF",843,174,18,568,22882,205],["JPN",682,121,12,594,16357,178],["JAY",596,112,14,557,12849,150],["HEB",607,109,13,454,15846,153],["SAR",813,163,21,614,20997,213],["MAL",508,102,9,462,11643,128],["BEL",796,139,14,667,19674,214],["YEL",310,58,5,264,7586,77],["JUB",479,256,7,394,12047,185],["GAC",506,263,11,396,12929,195]]},{"date":"2026-10-08","c":[["EXF",1093417,4071,2686,27156,296879,68],["FRU",851623,5870,3617,21025,226267,77],["VEG",959588,14875,4785,27317,208991,90],["DAI",1172916,12983,5708,14913,191883,50],["BAK",595988,4069,2900,18760,138770,39],["MEA",682015,1705,1114,46986,243668,25],["SNK",775948,4624,2795,31157,266372,7],["BEV",651765,3254,2364,27636,209527,7],["STA",965430,4167,2735,12985,187266,11],["BRK",496952,1890,1632,15810,148783,4],["FRZ",414272,1835,1058,36274,161087,10],["PCR",483701,1495,880,31803,188892,2],["HMK",443138,883,652,36662,182440,4],["GFT",196381,145,160,25130,90514,1],["CAF",306208,1660,770,13441,83092,10]],"z":[["IND",990,175,20,932,21199,271],["KOR",1046,211,20,969,23226,264],["HSR",890,154,19,785,20955,230],["WHF",801,137,22,561,21266,195],["JPN",615,121,11,536,14749,152],["JAY",522,96,11,468,12080,142],["HEB",482,86,8,401,11979,126],["SAR",666,128,16,467,17761,173],["MAL",435,83,9,397,9840,121],["BEL",915,176,19,768,22468,241],["YEL",352,70,6,297,8653,85],["JUB",456,232,7,389,11167,175],["GAC",417,221,7,338,10534,152]]},{"date":"2026-10-09","c":[["EXF",1278117,4981,3033,27925,367150,56],["FRU",886784,6116,3653,20224,226800,67],["VEG",1003384,16883,4851,20883,201361,91],["DAI",1281294,14606,5912,15087,216425,56],["BAK",665462,4668,3243,20669,160160,33],["MEA",807166,1954,1329,39614,272208,30],["SNK",869141,5151,3399,45583,348685,12],["BEV",677217,3324,2563,25171,205540,8],["STA",988037,4322,2834,16394,205503,9],["BRK",519198,2005,1662,15302,155632,6],["FRZ",418287,1812,1087,45299,174974,12],["PCR",528507,1674,1006,26985,191445,2],["HMK",492100,1066,729,43417,219954,4],["GFT",223632,167,187,28119,111259,2],["CAF",320792,1614,790,11703,93154,10]],"z":[["IND",998,197,13,923,22591,278],["KOR",1110,209,19,1021,25096,267],["HSR",1038,182,18,960,23225,290],["WHF",899,171,16,674,23566,220],["JPN",686,127,14,612,16000,184],["JAY",637,114,13,582,14401,175],["HEB",590,114,12,456,15205,149],["SAR",735,143,14,516,19727,186],["MAL",572,110,8,528,12940,149],["BEL",874,172,15,684,22493,234],["YEL",435,90,6,368,10756,114],["JUB",399,204,8,323,10031,147],["GAC",464,236,6,342,12328,174]]},{"date":"2026-10-10","c":[["EXF",1307849,4744,3028,37076,390070,59],["FRU",1033599,7135,4191,28449,261056,74],["VEG",1186263,19081,5811,25965,242706,128],["DAI",1239069,13026,5777,18350,244601,49],["BAK",732893,5020,3335,20884,171303,32],["MEA",845348,1937,1365,45495,307066,33],["SNK",928229,5472,3342,52233,349414,10],["BEV",708341,3220,2633,32027,234950,7],["STA",1107065,4853,3132,15627,206185,11],["BRK",580225,2253,1756,16762,151350,5],["FRZ",490581,2124,1233,44118,222419,11],["PCR",618327,1890,1168,33325,234665,2],["HMK",528978,1122,794,45802,227046,5],["GFT",230144,172,195,33053,119911,2],["CAF",375679,1887,905,13199,103956,11]],"z":[["IND",1027,202,16,938,23509,270],["KOR",1086,226,18,1018,23786,262],["HSR",1047,188,18,935,24538,277],["WHF",1047,201,20,515,30782,292],["JPN",743,137,15,650,17666,204],["JAY",643,131,13,601,14000,168],["HEB",643,114,10,470,17082,174],["SAR",774,138,17,518,21029,195],["MAL",528,91,11,437,13089,139],["BEL",1035,216,18,841,26086,284],["YEL",505,98,11,369,13297,122],["JUB",471,246,11,360,12144,179],["GAC",498,263,7,326,13768,181]]},{"date":"2026-10-11","c":[["EXF",1562456,5829,3572,39450,441937,94],["FRU",1086935,7958,4458,26466,295488,108],["VEG",1295077,20117,6123,27958,262782,107],["DAI",1498253,16852,6937,24285,261953,62],["BAK",761496,5199,3452,25430,196508,45],["MEA",902276,2163,1483,54266,332123,32],["SNK",995604,5804,3697,58320,382408,13],["BEV",822169,3919,2966,30540,237888,7],["STA",1206894,5047,3375,19205,257211,12],["BRK",624941,2358,2000,18080,165468,6],["FRZ",524627,2287,1255,51402,234997,13],["PCR",626569,1906,1097,36615,267762,2],["HMK",598026,1294,832,40409,250697,6],["GFT",260238,194,219,30777,130678,2],["CAF",394203,1988,937,18277,112518,12]],"z":[["IND",1168,201,25,1083,25732,311],["KOR",1294,230,20,1174,29909,322],["HSR",1215,243,17,1058,29375,325],["WHF",1190,203,34,691,33363,308],["JPN",692,130,16,566,17205,169],["JAY",885,185,15,810,20141,244],["HEB",711,124,13,489,19239,173],["SAR",793,158,19,589,20688,211],["MAL",667,135,15,596,15448,179],["BEL",928,188,18,674,24584,242],["YEL",361,64,6,274,9422,95],["JUB",561,283,11,443,14309,207],["GAC",464,245,9,350,12105,168]]},{"date":"2026-10-12","c":[["EXF",1280194,4981,3073,29909,357070,63],["FRU",962922,6897,4145,21201,232727,100],["VEG",1056294,17515,5200,30134,242343,104],["DAI",1189862,12762,5524,16204,220720,35],["BAK",651708,4674,3117,17093,165863,36],["MEA",710684,1613,1168,35883,224108,32],["SNK",854704,4833,3157,43470,342249,10],["BEV",631518,2919,2325,23701,215189,6],["STA",1006980,4066,2957,14837,203037,13],["BRK",519617,1967,1728,14409,155452,5],["FRZ",404699,1762,983,41722,174468,8],["PCR",517538,1676,922,36028,214421,2],["HMK",493501,1057,752,39172,200203,4],["GFT",203635,147,178,27681,105910,2],["CAF",331442,1757,865,15871,108901,13]],"z":[["IND",920,190,19,859,20060,222],["KOR",1150,240,24,1032,26599,296],["HSR",935,177,16,868,20818,252],["WHF",853,160,18,558,23368,213],["JPN",632,116,12,579,14290,164],["JAY",620,129,11,581,13503,159],["HEB",621,108,12,493,15808,155],["SAR",825,142,22,620,21323,227],["MAL",519,103,6,478,11848,132],["BEL",858,153,14,695,21714,234],["YEL",416,82,7,354,10190,113],["JUB",496,260,10,389,12685,196],["GAC",446,238,7,339,11662,176]]},{"date":"2026-10-13","c":[["EXF",1257490,4725,3038,32566,405797,69],["FRU",919663,6310,3888,19968,221098,94],["VEG",980528,16486,4775,26380,210663,96],["DAI",1222646,13629,5707,16946,199326,54],["BAK",636894,4597,3013,18702,165097,32],["MEA",725642,1803,1263,36035,237823,32],["SNK",835358,4685,3043,45398,321988,9],["BEV",624491,2938,2246,29874,211443,7],["STA",910006,3623,2603,12966,189394,10],["BRK",543126,2048,1789,16323,153053,5],["FRZ",417170,1785,1078,41284,179446,9],["PCR",534689,1615,978,34902,197236,2],["HMK",449664,908,676,33046,191224,4],["GFT",212551,151,176,27283,107366,1],["CAF",345271,1807,894,16744,107552,15]],"z":[["IND",981,193,21,922,21015,244],["KOR",951,186,15,880,21371,258],["HSR",964,196,20,874,22041,249],["WHF",885,153,26,497,24978,241],["JPN",761,132,15,673,17923,190],["JAY",653,123,9,616,14232,165],["HEB",563,109,11,447,14331,152],["SAR",759,146,17,473,21049,199],["MAL",522,100,10,463,12275,137],["BEL",790,144,12,612,20481,204],["YEL",461,83,8,344,12117,118],["JUB",420,210,9,358,10190,158],["GAC",384,197,7,291,10010,142]]},{"date":"2026-10-14","c":[["EXF",1204933,4552,2987,38978,393802,57],["FRU",919898,6293,3837,23901,223444,68],["VEG",979250,16396,4683,21681,214592,76],["DAI",1155076,12116,5553,16532,202536,46],["BAK",693753,4563,3391,22022,174797,48],["MEA",725081,1785,1250,38604,243207,32],["SNK",820646,4891,3213,41891,300591,9],["BEV",645830,3069,2273,25315,200229,7],["STA",980725,3921,2872,17529,198352,13],["BRK",567701,2252,1844,17946,174256,7],["FRZ",426614,1846,1105,41037,164173,13],["PCR",516067,1579,961,32200,205573,2],["HMK",473923,967,680,39224,217781,4],["GFT",214863,166,177,32454,110813,2],["CAF",321102,1621,801,14497,89753,11]],"z":[["IND",899,152,16,835,19968,225],["KOR",1125,206,20,1047,24892,279],["HSR",928,183,19,856,20685,227],["WHF",885,154,22,583,24075,220],["JPN",674,137,12,606,15645,162],["JAY",557,111,10,520,12240,135],["HEB",621,105,9,480,16132,161],["SAR",702,131,15,490,18830,182],["MAL",588,120,11,546,13031,151],["BEL",872,161,14,715,21905,229],["YEL",464,83,8,405,11108,122],["JUB",432,221,9,369,10458,166],["GAC",426,227,8,309,11304,167]]},{"date":"2026-10-15","c":[["EXF",1305808,4901,3272,34706,426936,84],["FRU",888139,6562,3604,25620,231870,77],["VEG",1059443,16932,5085,29594,232155,97],["DAI",1193834,12443,5897,17568,205139,39],["BAK",653142,4499,3083,15684,142670,43],["MEA",735781,1772,1225,42158,283001,31],["SNK",834386,4857,3064,42243,340445,11],["BEV",606804,2782,2218,23016,190642,7],["STA",921716,3735,2782,15486,172540,10],["BRK",538380,2094,1758,16142,159682,6],["FRZ",417507,1775,1017,49359,182143,11],["PCR",545222,1739,1038,37978,230130,2],["HMK",473159,1005,679,38296,221050,4],["GFT",201278,156,166,31483,103175,2],["CAF",326879,1727,806,13758,95937,10]],"z":[["IND",979,180,20,916,21244,257],["KOR",1108,199,18,980,26285,267],["HSR",1001,192,18,918,22677,246],["WHF",902,178,26,609,24214,238],["JPN",602,120,12,548,13685,146],["JAY",626,110,10,589,13636,154],["HEB",487,87,8,388,12427,118],["SAR",767,145,20,512,20744,191],["MAL",571,110,11,527,12763,147],["BEL",932,181,17,734,23872,239],["YEL",365,65,5,304,9113,90],["JUB",437,232,7,358,10985,159],["GAC",429,226,7,319,11300,158]]},{"date":"2026-10-16","c":[["EXF",1299601,4800,3135,38018,375713,70],["FRU",976345,6815,4180,23156,252858,97],["VEG",1046930,17404,4964,20748,213427,108],["DAI",1254399,13135,6012,15172,210081,40],["BAK",652108,4303,2986,17986,171971,31],["MEA",819347,1997,1324,49815,297939,32],["SNK",872747,4858,3384,51675,333046,10],["BEV",697372,3437,2479,27056,242272,8],["STA",969204,3955,2797,14285,189156,12],["BRK",581496,2145,1790,15131,158318,5],["FRZ",460807,2027,1175,45623,201184,12],["PCR",584149,1758,1063,34170,224420,2],["HMK",533751,1136,802,48399,251701,5],["GFT",219577,163,182,33904,120191,2],["CAF",349234,1868,864,14927,102388,12]],"z":[["IND",1162,229,25,1102,24268,316],["KOR",1140,227,20,1025,26504,281],["HSR",976,172,16,829,23955,237],["WHF",929,180,25,586,25535,229],["JPN",616,124,9,523,15165,166],["JAY",616,118,14,580,13081,163],["HEB",603,112,6,497,15248,166],["SAR",994,192,26,725,26040,265],["MAL",526,93,7,490,11741,136],["BEL",909,174,17,747,22708,230],["YEL",339,62,6,294,8153,85],["JUB",469,239,7,382,11854,170],["GAC",373,200,5,300,9511,134]]},{"date":"2026-10-17","c":[["EXF",1464034,5610,3324,34041,421641,78],["FRU",1063843,7345,4135,27954,251556,99],["VEG",1241696,20412,5771,26560,265814,111],["DAI",1360612,14808,6166,20259,246046,55],["BAK",769224,5300,3683,18563,174644,50],["MEA",861671,2113,1410,53412,307450,28],["SNK",1052560,5948,3929,47303,384589,12],["BEV",734503,3360,2671,29953,219264,8],["STA",1177276,4870,3356,17861,232016,13],["BRK",641449,2500,2029,21058,175927,7],["FRZ",497224,2180,1228,43489,193768,13],["PCR",592841,1782,1041,34037,216854,2],["HMK",553959,1208,818,39586,240608,5],["GFT",260592,186,205,28033,122430,2],["CAF",387825,2059,955,19205,119061,13]],"z":[["IND",1167,234,20,1068,26567,285],["KOR",1287,226,21,1186,29054,355],["HSR",1167,229,24,1006,28093,309],["WHF",992,197,27,496,28793,247],["JPN",827,166,20,700,20061,204],["JAY",642,132,12,566,15195,169],["HEB",624,122,12,427,16900,161],["SAR",863,163,14,638,22806,237],["MAL",599,119,11,550,13501,146],["BEL",865,176,15,659,22529,209],["YEL",476,84,9,398,11755,120],["JUB",544,272,10,413,14170,212],["GAC",456,238,8,340,11981,181]]},{"date":"2026-10-18","c":[["EXF",1483676,5768,3510,36264,428659,77],["FRU",986169,7246,4086,24331,253391,85],["VEG",1227490,19237,6050,28026,270561,118],["DAI",1362847,14256,6581,17040,229551,45],["BAK",729887,4983,3521,19810,181574,38],["MEA",860427,1989,1411,50368,291955,36],["SNK",975857,5638,3681,49681,382024,9],["BEV",724244,3600,2493,28116,246301,6],["STA",1082580,4443,3052,14985,219062,14],["BRK",593900,2182,1813,16498,179991,6],["FRZ",484842,2153,1219,43963,202539,11],["PCR",577911,1842,1055,37894,250849,2],["HMK",584270,1260,815,43459,239418,4],["GFT",255145,180,211,29839,126350,2],["CAF",408736,2245,1003,14258,113444,14]],"z":[["IND",1224,224,20,1144,26972,334],["KOR",1227,234,23,1054,29723,334],["HSR",1049,212,14,926,25074,252],["WHF",1062,221,28,456,31719,267],["JPN",632,115,14,487,16262,168],["JAY",657,135,9,613,14636,179],["HEB",612,116,11,397,16878,165],["SAR",929,178,27,548,25926,254],["MAL",628,109,14,526,15390,165],["BEL",939,178,13,667,25293,258],["YEL",400,74,7,327,10050,99],["JUB",578,298,10,456,14812,213],["GAC",459,230,9,317,12379,165]]},{"date":"2026-10-19","c":[["EXF",1392917,5044,3458,40021,437946,98],["FRU",889522,6177,3764,25742,250599,85],["VEG",1086320,17113,5165,26957,244053,115],["DAI",1134400,12281,5363,15004,192091,42],["BAK",683584,4778,3281,22432,176781,44],["MEA",798778,1890,1381,47366,256347,35],["SNK",878226,4997,3192,47769,347515,11],["BEV",693345,3448,2608,30507,228717,8],["STA",921587,3914,2745,14458,186579,12],["BRK",550738,2108,1727,20500,167642,5],["FRZ",424999,1768,1064,46446,174759,10],["PCR",555720,1709,1017,32312,230562,2],["HMK",477185,1045,686,46706,222885,5],["GFT",207074,146,172,32064,105639,1],["CAF",363584,1900,897,15808,99294,12]],"z":[["IND",995,172,21,916,22222,243],["KOR",1115,198,17,1022,25424,268],["HSR",997,173,18,905,22897,255],["WHF",893,174,27,611,23825,235],["JPN",680,123,9,600,16269,179],["JAY",567,112,11,529,12412,137],["HEB",636,132,14,457,16856,156],["SAR",815,139,18,576,21734,197],["MAL",544,102,9,510,11888,145],["BEL",918,189,14,790,22337,228],["YEL",442,91,8,369,10934,114],["JUB",429,228,9,356,10602,159],["GAC",437,227,6,331,11471,162]]},{"date":"2026-10-20","c":[["EXF",1081706,3893,2646,30454,303525,94],["FRU",796892,5911,3409,20532,227836,122],["VEG",862989,13775,4174,19553,191939,147],["DAI",1024027,11184,4842,12494,177978,42],["BAK",576928,3907,2689,16873,143663,38],["MEA",604242,1446,981,40219,212684,38],["SNK",759708,4240,2805,35960,293734,7],["BEV",577728,2718,2125,24438,189732,7],["STA",858201,3555,2400,14748,163399,8],["BRK",475817,1806,1583,14053,121731,5],["FRZ",358999,1524,892,32497,149399,9],["PCR",437635,1348,816,22729,163908,2],["HMK",430081,885,623,39053,199808,3],["GFT",190658,139,159,26338,100725,1],["CAF",300744,1591,784,14163,94710,12]],"z":[["IND",949,175,43,516,26444,263],["KOR",983,192,52,494,27592,237],["HSR",947,172,45,439,27196,263],["WHF",771,159,39,84,25987,209],["JPN",633,108,30,324,17825,154],["JAY",540,108,27,338,14417,150],["HEB",443,86,23,85,14197,112],["SAR",702,131,38,158,22089,169],["MAL",498,91,22,240,14251,130],["BEL",739,152,33,225,22707,181],["YEL",357,64,17,145,10481,96],["JUB",388,194,19,112,11931,153],["GAC",346,174,16,71,11087,134]]},{"date":"2026-10-21","c":[["EXF",1220035,4795,2815,29585,334637,101],["FRU",812904,6104,3238,19245,217769,97],["VEG",924598,14806,4496,24841,208662,116],["DAI",1082154,11368,5161,14543,202827,34],["BAK",600129,4278,2730,14747,131773,36],["MEA",671681,1657,1095,39453,235797,41],["SNK",820452,4563,3033,37195,319126,9],["BEV",587097,2666,2190,26212,196384,6],["STA",832938,3623,2424,12443,159329,9],["BRK",477574,1776,1485,12821,124951,4],["FRZ",371484,1572,932,39013,143711,10],["PCR",487089,1471,881,33463,193965,2],["HMK",474232,970,693,35368,217671,5],["GFT",187925,138,157,23427,100269,1],["CAF",297271,1497,743,10061,80695,11]],"z":[["IND",1017,209,50,568,28020,258],["KOR",1062,194,50,546,29891,266],["HSR",883,160,42,472,24623,212],["WHF",778,140,43,78,26267,189],["JPN",573,104,29,235,16741,157],["JAY",613,127,28,320,17232,166],["HEB",581,115,26,152,18181,148],["SAR",725,136,41,137,23149,179],["MAL",475,84,20,236,13546,122],["BEL",826,151,39,230,25583,221],["YEL",363,66,17,114,11079,97],["JUB",442,222,20,128,13658,172],["GAC",317,168,15,82,9903,118]]},{"date":"2026-10-22","c":[["EXF",1182370,4623,2860,36582,376198,124],["FRU",792528,5737,3182,17092,196104,93],["VEG",872292,14072,4405,18680,189972,138],["DAI",1065743,11992,5205,12669,178907,39],["BAK",594394,3981,2854,19590,143752,41],["MEA",648012,1535,1120,39177,207972,38],["SNK",708746,4180,2698,33298,276984,9],["BEV",563623,2660,2116,27803,198144,7],["STA",770644,3242,2192,12679,165500,8],["BRK",454358,1709,1510,14290,135046,5],["FRZ",350506,1505,858,36740,147628,10],["PCR",450562,1456,811,31801,182049,2],["HMK",428139,876,654,37850,199080,4],["GFT",181197,128,156,19756,82943,2],["CAF",282276,1426,736,11554,81467,10]],"z":[["IND",914,158,42,533,25020,242],["KOR",850,158,38,418,24214,230],["HSR",789,152,34,478,21461,206],["WHF",901,182,46,75,30978,234],["JPN",589,116,28,266,16986,159],["JAY",648,132,33,358,17854,177],["HEB",543,100,28,118,17197,149],["SAR",685,121,39,163,21361,183],["MAL",411,79,19,216,11528,113],["BEL",742,138,37,277,22025,185],["YEL",328,59,16,111,9889,81],["JUB",420,215,19,144,12687,167],["GAC",465,248,24,95,14815,171]]},{"date":"2026-10-23","c":[["EXF",1181253,4552,2762,28194,350457,118],["FRU",869869,5950,3600,25241,227523,100],["VEG",910101,14149,4289,19656,200653,151],["DAI",1040590,11571,5068,13938,171873,37],["BAK",591995,3917,2846,16910,146246,37],["MEA",716178,1760,1240,42804,251951,55],["SNK",822179,4609,3046,43253,337904,9],["BEV",611548,2937,2307,23774,197580,7],["STA",898983,3673,2601,13610,188920,11],["BRK",502324,1851,1590,13642,148706,4],["FRZ",382879,1738,937,36960,173965,8],["PCR",457340,1369,876,26875,168615,2],["HMK",441468,963,641,43831,214837,4],["GFT",192692,144,158,24919,95890,2],["CAF",322754,1671,835,15262,96026,11]],"z":[["IND",1010,180,44,574,27911,267],["KOR",1096,200,50,555,31009,296],["HSR",943,166,50,386,27481,261],["WHF",804,144,44,93,26856,197],["JPN",627,121,31,274,18154,170],["JAY",561,117,26,397,14445,156],["HEB",530,94,28,116,16744,129],["SAR",753,155,41,150,23985,188],["MAL",510,107,26,221,14752,130],["BEL",803,153,38,270,24274,209],["YEL",397,81,18,116,12248,97],["JUB",431,221,20,140,13106,167],["GAC",333,176,16,84,10423,122]]},{"date":"2026-10-24","c":[["EXF",1683221,6314,4020,49691,489126,80],["FRU",1044483,7746,4348,28317,261850,78],["VEG",1246333,20845,5855,26193,261634,133],["DAI",1457452,16269,6415,22292,243545,52],["BAK",771233,5410,3492,23391,188622,46],["MEA",923803,2226,1485,49550,326233,41],["SNK",1016648,5796,3850,51422,426300,12],["BEV",747473,3612,2561,30738,258440,8],["STA",1155284,4589,3110,16082,234333,13],["BRK",651859,2552,2054,16985,170726,6],["FRZ",483181,2167,1159,55383,224383,10],["PCR",648401,2008,1116,41349,249455,2],["HMK",632068,1294,920,54937,295354,6],["GFT",287634,219,225,44974,147891,2],["CAF",415479,2249,994,15496,117521,13]],"z":[["IND",1121,227,22,1058,23901,277],["KOR",1339,272,24,1201,31211,369],["HSR",1148,205,19,1021,27067,295],["WHF",1055,194,25,554,30440,260],["JPN",748,137,18,624,18346,202],["JAY",749,142,12,693,16823,187],["HEB",616,113,10,445,16435,172],["SAR",916,169,27,639,24288,250],["MAL",652,131,12,595,14829,175],["BEL",992,172,13,721,26519,279],["YEL",441,93,9,352,11170,111],["JUB",596,317,12,447,15568,223],["GAC",526,278,11,350,14333,191]]},{"date":"2026-10-25","c":[["EXF",1667281,6469,3708,46218,505012,106],["FRU",1041748,7552,4047,30379,280270,80],["VEG",1256720,20600,5931,36847,290841,121],["DAI",1460790,15935,6712,20551,276431,64],["BAK",859445,5703,4016,23023,202387,49],["MEA",881634,2159,1439,51484,320279,37],["SNK",1064035,5955,3896,66386,424138,10],["BEV",805639,3806,2846,34893,245433,10],["STA",1189169,5181,3430,17243,233968,12],["BRK",626083,2515,1999,21086,184418,5],["FRZ",531767,2287,1284,49923,213829,12],["PCR",667904,2013,1234,41640,247087,3],["HMK",591239,1271,834,53234,267602,4],["GFT",300942,233,235,50801,165376,2],["CAF",408011,2181,998,17880,125514,15]],"z":[["IND",1210,252,25,1065,28598,303],["KOR",1265,225,25,1105,30150,338],["HSR",1194,221,24,1049,28292,315],["WHF",1089,224,29,522,31884,270],["JPN",757,154,17,670,17717,204],["JAY",745,138,13,687,16740,209],["HEB",654,133,12,442,17797,172],["SAR",891,178,26,562,24419,231],["MAL",598,109,9,491,15038,157],["BEL",1056,221,19,742,28379,276],["YEL",542,97,11,464,13132,140],["JUB",523,282,11,413,13307,201],["GAC",510,269,9,355,13758,200]]},{"date":"2026-10-26","c":[["EXF",1268459,4579,3101,36393,369462,66],["FRU",883218,6635,3654,20480,218948,61],["VEG",979029,16191,4805,21074,203874,103],["DAI",1162628,12892,5362,17763,224867,51],["BAK",624502,4288,3030,16370,155517,38],["MEA",703166,1695,1156,41277,262178,29],["SNK",875603,4815,3441,47540,334076,9],["BEV",648194,3063,2302,21968,198040,7],["STA",884879,3648,2686,14710,189254,11],["BRK",528100,1972,1758,18987,164576,6],["FRZ",406258,1730,1026,42234,159898,10],["PCR",502412,1645,909,37829,218361,2],["HMK",518431,1082,794,42998,247747,6],["GFT",261652,198,229,33163,126711,2],["CAF",326043,1783,829,15822,102536,11]],"z":[["IND",1008,194,18,928,22710,272],["KOR",1089,196,20,1027,23397,313],["HSR",1016,193,16,945,22628,255],["WHF",849,158,23,465,24173,219],["JPN",564,114,12,506,13030,158],["JAY",690,128,16,634,15362,182],["HEB",542,103,11,407,14139,138],["SAR",737,141,18,551,19160,200],["MAL",535,98,10,496,11858,148],["BEL",878,169,15,690,22545,220],["YEL",444,94,9,358,11182,124],["JUB",425,223,5,334,10994,172],["GAC",398,213,7,306,10316,155]]},{"date":"2026-10-27","c":[["EXF",1353915,4869,3356,33682,414074,73],["FRU",855735,6334,3631,22900,249962,64],["VEG",1050019,17513,5221,28891,235641,119],["DAI",1177079,13406,5633,16913,232146,41],["BAK",667860,4489,3227,17174,158549,39],["MEA",723090,1704,1238,46221,283153,28],["SNK",907946,5344,3388,47753,388220,12],["BEV",627135,3006,2295,29823,205465,8],["STA",1010611,4355,2935,18023,202856,11],["BRK",523684,1990,1670,16599,157897,4],["FRZ",414005,1855,1037,44867,190787,10],["PCR",533740,1745,968,31729,222201,2],["HMK",523316,1043,768,37367,230224,4],["GFT",293401,222,244,33744,142240,2],["CAF",350714,1932,875,15637,108704,15]],"z":[["IND",956,204,16,897,20865,273],["KOR",1156,249,25,1079,25115,304],["HSR",899,180,17,815,20646,244],["WHF",882,183,24,462,25349,235],["JPN",698,133,11,579,17430,180],["JAY",640,129,12,616,12848,168],["HEB",625,122,12,495,15939,173],["SAR",905,186,29,666,23422,253],["MAL",509,101,9,475,11216,142],["BEL",824,150,13,651,21148,214],["YEL",403,71,9,334,9955,105],["JUB",479,254,10,368,12358,198],["GAC",448,230,10,350,11436,169]]},{"date":"2026-10-28","c":[["EXF",1479072,5425,3585,46720,516479,80],["FRU",962010,6551,3977,30124,249607,90],["VEG",1007045,16156,4768,30415,225291,87],["DAI",1273510,14097,5903,22560,256697,47],["BAK",742865,5361,3509,24637,181367,43],["MEA",811344,1874,1332,63474,326732,33],["SNK",998814,5580,3724,63184,409662,12],["BEV",663830,3040,2343,30243,211360,7],["STA",1019585,4096,2947,16381,202882,13],["BRK",565322,2132,1872,20281,160594,6],["FRZ",449475,1978,1097,55104,219964,12],["PCR",523823,1599,954,32859,231646,2],["HMK",553822,1121,789,47871,261293,5],["GFT",398456,287,339,57198,206922,3],["CAF",364783,1869,883,18349,111055,14]],"z":[["IND",980,186,22,880,22586,267],["KOR",1154,241,21,1017,27370,322],["HSR",1085,232,22,997,24369,307],["WHF",1028,209,25,590,29058,296],["JPN",743,136,12,692,16463,219],["JAY",776,171,14,721,17200,213],["HEB",557,117,12,416,14544,154],["SAR",884,173,27,615,23440,248],["MAL",545,105,9,487,12786,162],["BEL",929,176,19,760,23205,270],["YEL",494,101,10,392,12557,148],["JUB",466,247,11,353,12061,196],["GAC",476,250,9,362,12371,192]]},{"date":"2026-10-29","c":[["EXF",1417435,5234,3348,43699,498388,90],["FRU",935125,6739,3766,30063,272255,79],["VEG",1097777,17595,5115,26248,252855,78],["DAI",1256577,14333,6095,19575,250562,46],["BAK",706600,4748,3251,22989,203860,34],["MEA",778809,1916,1261,61090,308873,30],["SNK",967647,5341,3486,60611,438393,9],["BEV",637424,3062,2231,27515,229647,6],["STA",961599,3868,2797,17451,211961,10],["BRK",546609,2158,1779,15315,152636,4],["FRZ",411932,1840,993,49991,192871,9],["PCR",574743,1886,1070,41088,268320,2],["HMK",565844,1169,829,51841,257134,5],["GFT",444314,332,372,64437,251462,3],["CAF",358223,1800,913,15898,114177,13]],"z":[["IND",1032,232,20,964,22574,295],["KOR",1174,225,22,1011,28376,371],["HSR",1085,226,23,913,26576,312],["WHF",871,166,29,486,24495,279],["JPN",650,138,12,580,15199,183],["JAY",678,135,12,637,14719,190],["HEB",599,128,12,436,15847,172],["SAR",769,166,22,553,20195,231],["MAL",608,116,11,555,13835,190],["BEL",921,192,18,771,22706,274],["YEL",366,73,5,314,8941,117],["JUB",590,317,11,485,14746,248],["GAC",553,305,11,432,14172,238]]},{"date":"2026-10-30","c":[["EXF",1495590,5585,3429,50102,536082,73],["FRU",1008108,7092,4004,29814,292196,84],["VEG",1052476,16980,5027,30534,273911,102],["DAI",1277196,13800,5847,22152,240092,41],["BAK",859043,5685,3820,27325,226967,40],["MEA",802291,1967,1245,57601,311725,24],["SNK",1161588,6430,4275,84748,516585,13],["BEV",754328,3678,2633,37140,298777,7],["STA",1006179,4140,2869,19637,230119,10],["BRK",569941,2215,1749,21650,165769,6],["FRZ",458041,2063,1097,50054,204725,11],["PCR",602038,1912,1076,50292,282120,2],["HMK",622014,1297,885,61784,347594,6],["GFT",644387,494,535,111048,392736,4],["CAF",390911,2130,948,20103,125487,16]],"z":[["IND",1079,242,25,949,25396,351],["KOR",1164,265,22,1028,27502,354],["HSR",1017,209,26,946,21974,315],["WHF",999,232,25,521,28819,307],["JPN",709,152,16,590,17448,234],["JAY",777,179,14,701,17983,239],["HEB",747,148,12,470,20837,233],["SAR",933,205,29,710,23817,298],["MAL",554,125,13,491,12911,168],["BEL",916,188,17,717,23510,301],["YEL",457,99,10,394,10977,151],["JUB",587,321,10,394,16037,265],["GAC",522,293,15,404,13268,222]]},{"date":"2026-10-31","c":[["EXF",1721339,6534,3875,69410,614482,111],["FRU",1052597,7734,3967,39234,303384,92],["VEG",1185629,19960,5567,46288,339026,87],["DAI",1452047,16403,6658,27417,338918,51],["BAK",965016,6479,4350,42995,293978,57],["MEA",934460,2261,1419,68805,357367,28],["SNK",1273953,7388,4453,82605,564524,12],["BEV",808175,3877,2770,39432,323642,7],["STA",1136032,4817,2975,21859,271654,12],["BRK",628063,2441,1846,24804,196609,7],["FRZ",493219,2171,1142,69785,241247,13],["PCR",596435,1891,1061,54802,308904,2],["HMK",659516,1312,893,84360,389538,6],["GFT",803219,572,642,147499,446076,5],["CAF",430888,2258,1031,23454,147252,18]],"z":[["IND",1169,247,26,1045,27089,382],["KOR",1470,335,30,1202,36754,502],["HSR",1144,232,27,977,27585,379],["WHF",1029,222,31,502,29896,351],["JPN",817,181,18,636,20914,272],["JAY",775,182,16,684,18254,253],["HEB",661,148,14,450,17880,235],["SAR",1014,232,23,617,28294,334],["MAL",673,149,15,579,16166,222],["BEL",816,179,14,586,21781,287],["YEL",559,120,11,411,14733,180],["JUB",594,325,12,456,15347,273],["GAC",602,332,12,445,15833,284]]},{"date":"2026-11-01","c":[["EXF",1718679,6514,3858,76865,693361,79],["FRU",1141245,7824,4241,40882,392548,94],["VEG",1252026,19777,5761,43233,381778,128],["DAI",1565102,16533,6670,37222,350929,54],["BAK",1036236,7386,4608,44174,342194,54],["MEA",915546,2128,1388,81233,398015,38],["SNK",1373280,7697,4955,103843,646922,17],["BEV",836088,4049,2759,48123,353875,8],["STA",1172785,4797,3191,25430,307098,11],["BRK",676635,2528,1959,28093,239756,6],["FRZ",532189,2258,1243,76459,255428,11],["PCR",682218,2089,1199,52508,319699,2],["HMK",717619,1503,947,97217,417241,6],["GFT",1051324,807,810,219956,645140,7],["CAF",463317,2329,1056,30757,185408,16]],"z":[["IND",1337,285,27,1170,31787,488],["KOR",1432,353,34,1192,35185,506],["HSR",1336,324,33,1137,32242,486],["WHF",1229,277,29,519,36927,469],["JPN",770,190,20,545,20408,286],["JAY",821,184,14,726,19448,313],["HEB",703,157,13,449,19469,263],["SAR",1106,264,31,644,30998,419],["MAL",568,130,14,442,14486,217],["BEL",1033,241,16,645,28901,382],["YEL",566,127,11,417,14912,201],["JUB",564,312,12,386,15226,273],["GAC",572,327,10,353,16010,277]]},{"date":"2026-11-02","c":[["EXF",1609279,6234,3616,68339,703882,103],["FRU",1018144,6929,3847,40465,359468,85],["VEG",1115514,17168,5039,39515,304457,90],["DAI",1381954,15630,6247,25686,304590,51],["BAK",959451,6383,4206,44277,316751,57],["MEA",835777,2086,1273,86211,379307,32],["SNK",1395138,8375,4989,108079,727941,16],["BEV",727273,3454,2529,42192,314503,6],["STA",1093533,4689,3065,29415,290229,14],["BRK",564901,2112,1693,26804,198453,4],["FRZ",448004,1925,1011,62305,227717,11],["PCR",608700,1893,1067,55285,339891,2],["HMK",587945,1185,803,81829,349061,4],["GFT",1100824,784,868,246268,749542,9],["CAF",384867,1960,896,24786,141918,16]],"z":[["IND",1246,288,21,1121,29004,479],["KOR",1241,313,33,1079,29326,495],["HSR",1163,294,24,1018,27626,446],["WHF",1097,271,33,496,32329,411],["JPN",912,209,21,765,22321,366],["JAY",757,193,18,704,16449,312],["HEB",699,161,13,489,18802,287],["SAR",907,203,27,524,25418,364],["MAL",599,141,15,514,14347,244],["BEL",905,221,25,572,24838,351],["YEL",528,120,13,407,13537,209],["JUB",524,309,11,383,13821,265],["GAC",521,304,13,336,14266,274]]},{"date":"2026-11-03","c":[["EXF",1612448,6294,3665,72112,686216,108],["FRU",1031878,7245,4123,41970,385367,98],["VEG",1178112,19713,5111,49902,391942,97],["DAI",1303919,14597,5766,39799,345548,41],["BAK",948143,6296,4139,49533,308509,47],["MEA",813372,1875,1304,75336,369139,36],["SNK",1495202,8506,5055,128546,727119,12],["BEV",733978,3433,2525,57266,321851,7],["STA",1072882,4691,2951,27261,304243,10],["BRK",587803,2217,1728,32359,240731,5],["FRZ",438732,1934,989,65958,236450,10],["PCR",576612,1772,951,69258,354085,2],["HMK",627790,1267,874,105905,414323,5],["GFT",1209407,904,944,335411,921157,7],["CAF",418411,2185,1003,29176,165040,16]],"z":[["IND",1348,359,31,1127,33076,559],["KOR",1359,351,24,1123,33911,550],["HSR",1212,314,28,1058,28734,504],["WHF",983,256,33,413,29215,395],["JPN",907,223,21,764,22134,380],["JAY",619,150,16,557,14096,251],["HEB",706,191,18,436,19556,289],["SAR",857,214,23,514,23881,367],["MAL",671,167,15,542,16840,286],["BEL",945,253,21,664,25250,381],["YEL",538,145,13,400,14028,226],["JUB",554,314,13,415,14412,306],["GAC",526,305,12,339,14446,274]]},{"date":"2026-11-04","c":[["EXF",1606068,6002,3400,68487,665510,102],["FRU",1070621,7479,4108,41943,370600,90],["VEG",1167476,19071,5054,50233,401938,100],["DAI",1337593,14083,6033,39050,345406,54],["BAK",970736,6995,4194,57818,348810,42],["MEA",800955,1945,1247,105820,445046,26],["SNK",1531393,8391,5135,154130,834705,13],["BEV",738515,3586,2509,63096,358645,6],["STA",1121959,4789,2963,37228,345511,13],["BRK",630575,2509,1808,41071,276978,5],["FRZ",464945,2035,1091,102986,269405,9],["PCR",593970,1786,996,68945,348467,2],["HMK",584507,1223,759,81750,370545,4],["GFT",1373024,1017,1064,316597,1011700,10],["CAF",416305,2176,967,31245,192546,15]],"z":[["IND",1292,332,26,1084,31786,588],["KOR",1313,324,37,1089,32089,602],["HSR",1167,323,23,857,30780,496],["WHF",1111,303,33,579,31872,511],["JPN",803,198,20,617,20607,347],["JAY",804,216,24,675,19421,340],["HEB",713,199,18,362,20680,306],["SAR",1139,278,38,727,30926,494],["MAL",581,144,14,482,14298,267],["BEL",1045,289,19,776,27488,457],["YEL",498,127,12,424,12030,224],["JUB",502,294,10,369,13226,275],["GAC",414,250,10,230,11787,230]]},{"date":"2026-11-05","c":[["EXF",1645924,6508,3526,90710,803138,100],["FRU",1008957,7384,3849,52188,421770,70],["VEG",1156134,18798,5090,55316,359341,78],["DAI",1339891,14746,5686,38371,365021,39],["BAK",1092671,7785,4500,59288,360376,57],["MEA",458520,1110,709,49076,249530,18],["SNK",1652832,9036,5572,194261,946416,15],["BEV",773409,3716,2466,48591,333407,8],["STA",1142434,4718,3045,34555,310942,13],["BRK",643150,2459,1863,38960,287770,6],["FRZ",494647,2115,1117,92542,290034,10],["PCR",648808,2116,1115,75293,422472,2],["HMK",655572,1359,836,89674,413350,5],["GFT",1542653,1103,1182,378472,1049075,11],["CAF",406806,2152,911,33247,182220,11]],"z":[["IND",1140,293,36,951,27587,537],["KOR",1408,364,36,1202,33850,639],["HSR",1172,313,31,860,30617,521],["WHF",1191,338,33,506,35577,525],["JPN",776,218,23,571,20154,341],["JAY",632,163,11,568,14709,297],["HEB",724,207,15,493,19595,325],["SAR",1047,298,31,690,28305,459],["MAL",680,168,19,570,16510,299],["BEL",914,231,24,578,25125,406],["YEL",493,127,9,365,12980,220],["JUB",642,371,16,418,17523,361],["GAC",575,344,13,387,15585,325]]},{"date":"2026-11-06","c":[["EXF",1733483,6597,3584,98339,785833,77],["FRU",1187209,8864,4246,62097,466616,74],["VEG",1250503,20858,5545,50724,375731,96],["DAI",1444612,14963,6267,38486,356169,50],["BAK",1122943,8142,4939,55955,383749,57],["MEA",515146,1187,780,69977,290368,22],["SNK",1664003,9805,5838,169940,896566,19],["BEV",854442,4105,2810,73182,448857,7],["STA",1269541,5514,3239,47342,397957,14],["BRK",647517,2397,1902,35749,260412,6],["FRZ",543335,2385,1273,98925,316229,12],["PCR",706395,2266,1183,83898,382642,2],["HMK",676451,1353,889,102310,438939,6],["GFT",1659162,1238,1212,457909,1181378,13],["CAF",443467,2382,1038,38048,216726,13]],"z":[["IND",1307,335,27,1160,30634,576],["KOR",1461,412,36,1229,35576,667],["HSR",1292,340,29,1164,29643,610],["WHF",1116,308,31,368,34608,494],["JPN",881,232,21,653,23011,392],["JAY",783,207,16,702,18146,374],["HEB",765,218,16,385,22344,348],["SAR",994,251,34,523,28302,470],["MAL",761,216,19,631,18706,347],["BEL",1109,317,27,732,30172,506],["YEL",438,124,10,312,11627,193],["JUB",643,390,19,414,17497,367],["GAC",595,367,16,361,16523,345]]},{"date":"2026-11-07","c":[["EXF",2038533,7641,4359,88321,879505,128],["FRU",1317069,9349,4916,82178,545705,112],["VEG",1317192,20753,5471,57109,398269,121],["DAI",1658077,18251,6936,46650,450344,55],["BAK",1273768,9068,5450,68058,471290,67],["MEA",594523,1428,889,61055,298219,18],["SNK",1872616,10309,6262,206089,1105418,15],["BEV",919687,4286,2946,74171,456057,10],["STA",1301240,5446,3200,34464,381310,15],["BRK",709244,2646,2047,44189,289566,7],["FRZ",554441,2354,1267,97603,317879,13],["PCR",715552,2246,1190,80802,387825,3],["HMK",756743,1569,956,114818,492838,6],["GFT",1891391,1473,1449,496137,1532976,14],["CAF",518044,2602,1179,39154,219899,15]],"z":[["IND",1426,389,37,1161,35412,661],["KOR",1630,446,37,1286,41417,749],["HSR",1211,301,28,930,31173,573],["WHF",1217,316,36,413,37518,542],["JPN",930,256,22,648,24873,436],["JAY",873,237,16,781,20381,392],["HEB",818,231,18,489,22960,370],["SAR",1147,313,34,487,34186,534],["MAL",734,206,19,563,18817,330],["BEL",1158,331,27,685,32524,516],["YEL",683,181,18,483,18105,302],["JUB",738,427,20,400,21065,428],["GAC",665,387,14,307,19739,375]]},{"date":"2026-11-08","c":[["EXF",1872040,7074,3901,84923,852651,85],["FRU",1269322,8755,4793,72236,509791,91],["VEG",1390701,21886,5873,55957,413941,122],["DAI",1710535,19389,6986,41612,442880,58],["BAK",1294241,8906,5356,68239,406682,72],["MEA",586433,1342,896,65546,309338,18],["SNK",1710179,9866,5670,174613,901466,18],["BEV",906670,4230,2911,82970,461511,9],["STA",1235865,4969,3193,29437,339096,11],["BRK",727865,2802,2002,45965,292718,7],["FRZ",580736,2431,1256,119686,382553,11],["PCR",685992,2247,1143,84457,367326,2],["HMK",794923,1741,1017,136087,506404,5],["GFT",1699671,1316,1280,420381,1206246,9],["CAF",492935,2619,1052,45321,228200,17]],"z":[["IND",1348,348,32,1049,34437,597],["KOR",1551,389,43,1225,39084,713],["HSR",1414,362,33,1091,36297,647],["WHF",1266,355,35,375,39820,536],["JPN",903,248,24,666,23543,392],["JAY",818,220,20,671,20266,353],["HEB",837,217,23,469,23699,364],["SAR",1112,305,31,567,32122,484],["MAL",797,197,15,648,20035,351],["BEL",1109,279,19,587,32205,495],["YEL",499,123,11,324,13686,213],["JUB",606,356,16,370,16811,330],["GAC",606,363,17,313,17455,345]]},{"date":"2026-11-09","c":[["EXF",1550200,5789,3514,66124,673265,95],["FRU",993631,7108,3711,53545,394150,64],["VEG",1165872,19742,5383,46819,370147,100],["DAI",1356413,14643,5696,34172,331423,46],["BAK",1048666,7139,4452,51525,374674,50],["MEA",859599,2007,1371,97268,420492,39],["SNK",1456238,7926,5243,157246,834441,19],["BEV",696292,3483,2305,56262,341705,8],["STA",1089560,4657,2862,30770,276159,14],["BRK",564773,2128,1690,24775,203135,6],["FRZ",445387,2001,1001,110532,287911,10],["PCR",613490,1890,1039,57092,337992,2],["HMK",637033,1270,843,92351,372917,5],["GFT",1226497,921,954,258426,859847,10],["CAF",404077,2082,961,32967,164757,15]],"z":[["IND",1210,312,28,1046,28913,509],["KOR",1248,322,32,1007,31179,525],["HSR",1146,306,18,1013,27226,468],["WHF",1106,273,32,462,33080,486],["JPN",765,190,22,646,18442,310],["JAY",809,201,20,730,18426,334],["HEB",700,183,16,443,19327,290],["SAR",811,190,20,456,23017,342],["MAL",630,152,14,528,15453,259],["BEL",1156,311,21,907,29659,481],["YEL",418,113,11,300,11013,167],["JUB",614,362,14,415,16618,322],["GAC",595,357,15,387,16247,324]]},{"date":"2026-11-10","c":[["EXF",1602834,5842,3704,60209,623951,98],["FRU",1021060,7096,3940,43055,366824,70],["VEG",1100045,17350,5050,39252,328339,109],["DAI",1385506,14376,6408,33606,334996,46],["BAK",1003702,6942,4684,48064,297252,64],["MEA",846780,1964,1320,89595,391189,38],["SNK",1280954,7143,4531,87326,591218,11],["BEV",686348,3217,2330,44833,273339,7],["STA",1027447,4166,2712,31889,295582,11],["BRK",601278,2335,1747,26612,208566,6],["FRZ",469977,2111,1083,94055,280904,11],["PCR",571590,1804,1000,67698,316175,2],["HMK",629002,1295,876,82327,409084,5],["GFT",1101638,858,878,231198,756187,7],["CAF",380324,1993,888,24193,138226,12]],"z":[["IND",1179,289,25,981,29112,486],["KOR",1214,293,30,1071,28390,501],["HSR",1279,306,35,1047,31583,486],["WHF",1118,273,32,551,32482,439],["JPN",764,189,16,645,18671,296],["JAY",758,174,14,708,16590,299],["HEB",715,186,16,493,19226,271],["SAR",918,223,25,612,24807,367],["MAL",708,165,14,604,17209,274],["BEL",973,233,28,657,26120,392],["YEL",491,119,12,389,12408,192],["JUB",556,318,12,420,14452,291],["GAC",516,305,11,295,14645,259]]},{"date":"2026-11-11","c":[["EXF",1555313,6156,3562,73476,629589,87],["FRU",992709,6941,3851,41378,313043,79],["VEG",1103636,17400,4895,34835,282363,91],["DAI",1317063,14025,5919,29200,316861,42],["BAK",882123,6249,4066,43133,274480,44],["MEA",777322,1798,1262,56460,320187,35],["SNK",1272807,7027,4580,94082,644588,12],["BEV",732284,3359,2616,36077,277879,8],["STA",978769,4205,2763,17689,224484,13],["BRK",562926,2073,1720,27155,212826,6],["FRZ",433550,1888,1026,71259,219382,8],["PCR",599776,1872,1042,57668,297804,2],["HMK",607577,1301,864,72003,355288,6],["GFT",923909,719,748,203323,595308,5],["CAF",372331,2012,901,25658,140124,16]],"z":[["IND",1176,281,25,1057,27146,422],["KOR",1290,283,30,1121,30679,478],["HSR",943,201,21,862,21215,338],["WHF",988,230,29,454,29056,360],["JPN",809,194,17,709,19176,291],["JAY",698,160,15,632,15947,263],["HEB",609,138,15,430,16186,224],["SAR",884,201,28,476,25115,321],["MAL",621,156,12,559,14364,218],["BEL",1060,246,19,716,28881,392],["YEL",418,103,8,312,10950,145],["JUB",565,312,9,441,14580,278],["GAC",621,340,13,434,16656,310]]},{"date":"2026-11-12","c":[["EXF",1467365,5410,3347,46633,538664,75],["FRU",920576,6754,3725,28553,279340,81],["VEG",1065293,16582,5048,35793,257568,100],["DAI",1247807,13887,5664,21045,268273,52],["BAK",864185,5998,3904,34495,235918,40],["MEA",813940,1852,1340,68961,326209,34],["SNK",1129676,6488,4274,82228,539790,12],["BEV",703031,3268,2382,38250,255299,8],["STA",1063767,4468,2973,26086,269395,10],["BRK",575846,2229,1706,20849,183445,4],["FRZ",417591,1848,1050,56122,217607,12],["PCR",583068,1893,1008,45682,294844,2],["HMK",608566,1300,883,70559,358788,6],["GFT",757578,563,615,135338,433918,5],["CAF",400775,2097,949,20374,142667,12]],"z":[["IND",1140,247,27,985,27239,412],["KOR",1235,276,25,1061,29827,413],["HSR",1038,229,24,894,24887,340],["WHF",961,224,25,356,29382,336],["JPN",763,185,12,653,18628,276],["JAY",720,166,15,659,16234,248],["HEB",633,144,13,443,16979,224],["SAR",904,207,23,590,24641,293],["MAL",571,129,11,501,13562,202],["BEL",1007,230,21,767,26107,335],["YEL",391,84,9,322,9678,127],["JUB",523,281,11,398,13548,232],["GAC",551,311,9,382,14910,259]]},{"date":"2026-11-13","c":[["EXF",1658130,6259,4061,49795,531237,125],["FRU",997257,7107,4043,26328,275813,87],["VEG",1182306,18541,5680,28980,271648,89],["DAI",1261904,13328,6101,21334,256082,47],["BAK",861109,5820,4074,30826,215525,41],["MEA",810435,1937,1331,69365,336114,28],["SNK",1082472,6365,3999,79239,501754,13],["BEV",699932,3479,2497,38486,246722,6],["STA",1077059,4325,3178,18861,233655,12],["BRK",622680,2344,1932,24512,197463,6],["FRZ",452433,1891,1162,61530,198260,11],["PCR",579805,1777,1036,40280,265636,2],["HMK",613049,1296,865,56883,300999,6],["GFT",651426,477,536,118293,404654,5],["CAF",420047,2244,1070,19253,143380,17]],"z":[["IND",1138,258,18,1051,25639,368],["KOR",1267,248,31,1069,30791,404],["HSR",1088,216,20,1001,24494,337],["WHF",1016,219,26,515,29459,315],["JPN",668,136,13,595,15634,212],["JAY",723,152,16,655,16479,225],["HEB",772,149,18,555,20428,235],["SAR",963,208,24,588,26778,291],["MAL",664,147,13,590,15570,207],["BEL",1092,250,26,784,28882,343],["YEL",512,105,10,428,12632,162],["JUB",516,280,10,377,13641,228],["GAC",567,306,11,424,14852,240]]},{"date":"2026-11-14","c":[["EXF",1637079,6176,3814,47552,529714,105],["FRU",1088487,7581,4475,37117,315639,91],["VEG",1227416,19737,5927,33222,320014,99],["DAI",1432166,15485,6313,24434,306717,47],["BAK",857449,5816,3988,29156,211465,54],["MEA",876015,2010,1398,67829,338188,28],["SNK",1211801,6793,4435,86756,549667,13],["BEV",790512,3788,2841,33775,265549,10],["STA",1185052,4716,3222,23139,263659,14],["BRK",649521,2599,1992,21471,217084,7],["FRZ",513837,2204,1243,64351,218485,14],["PCR",658420,2016,1169,46945,310240,2],["HMK",678248,1442,934,54438,316354,6],["GFT",568013,436,459,73593,296324,4],["CAF",447661,2415,1064,27061,160095,15]],"z":[["IND",1287,243,26,1104,31131,384],["KOR",1367,293,31,1199,32291,424],["HSR",1060,215,21,934,25061,301],["WHF",975,195,24,444,28887,295],["JPN",825,173,15,669,20794,253],["JAY",808,165,16,727,18671,230],["HEB",736,145,16,463,20385,219],["SAR",1035,199,31,586,29144,307],["MAL",690,129,15,604,16344,206],["BEL",1164,229,29,871,30232,369],["YEL",465,103,9,372,11782,132],["JUB",538,279,10,400,14130,224],["GAC",486,256,8,356,12887,196]]},{"date":"2026-11-15","c":[["EXF",1809736,6635,4212,55380,634027,120],["FRU",1173493,8661,4776,31505,296111,95],["VEG",1265964,20841,5911,28741,284014,103],["DAI",1445846,15926,6714,26398,286549,50],["BAK",930106,6651,4398,27581,216956,58],["MEA",911100,2108,1495,50696,307699,42],["SNK",1127390,6493,3939,66044,461502,10],["BEV",829937,3891,3008,43308,304749,9],["STA",1180977,4892,3378,21548,260581,15],["BRK",641661,2562,1897,24781,202839,6],["FRZ",521271,2181,1268,59082,220012,15],["PCR",648063,2067,1160,45886,273895,2],["HMK",699654,1389,990,66802,310787,6],["GFT",454220,349,370,75580,237692,4],["CAF",445190,2315,1107,21261,148670,19]],"z":[["IND",1312,249,24,1152,31222,372],["KOR",1461,312,33,1307,33799,392],["HSR",1131,239,18,1010,26586,330],["WHF",1083,239,23,450,32727,298],["JPN",715,136,11,559,18453,196],["JAY",812,147,15,728,18904,220],["HEB",761,138,16,490,20953,225],["SAR",988,185,22,590,27723,270],["MAL",663,145,14,579,15766,185],["BEL",1105,241,18,870,28390,302],["YEL",445,98,7,332,11726,130],["JUB",524,268,11,411,13378,214],["GAC",601,311,12,379,16671,241]]},{"date":"2026-11-16","c":[["EXF",1465571,5287,3564,43582,500652,85],["FRU",952538,6586,3911,27763,268200,80],["VEG",1098514,18421,5164,29134,237067,101],["DAI",1233146,13274,5600,17541,221656,39],["BAK",726222,4973,3481,19821,183635,34],["MEA",740094,1833,1209,53323,285775,24],["SNK",951929,5332,3458,47291,374235,12],["BEV",706396,3512,2558,28933,246336,8],["STA",1012505,4149,2813,18781,218038,10],["BRK",526972,2032,1685,17969,156851,5],["FRZ",444056,2029,1136,55741,197636,10],["PCR",520720,1569,928,41299,223726,2],["HMK",644416,1362,936,59370,272380,7],["GFT",314550,237,251,41654,168703,2],["CAF",399349,2146,995,17508,135022,15]],"z":[["IND",847,164,17,787,18652,241],["KOR",1206,251,19,1127,26633,339],["HSR",985,177,17,870,23349,256],["WHF",1009,196,29,591,28217,268],["JPN",751,157,10,676,17610,220],["JAY",661,139,11,624,14228,171],["HEB",610,125,10,442,16251,169],["SAR",856,152,20,619,22595,246],["MAL",567,109,11,533,12211,149],["BEL",947,168,21,801,23065,267],["YEL",399,77,7,331,9929,116],["JUB",546,282,10,433,13930,207],["GAC",433,230,7,360,10781,177],["KON",125,97,4,18,4198,48]]},{"date":"2026-11-17","c":[["EXF",1510973,5709,3733,39292,501705,83],["FRU",957401,7034,4055,28432,268351,77],["VEG",995661,16819,4879,23259,202533,105],["DAI",1190502,13292,5572,14841,200180,40],["BAK",728995,5005,3565,22816,165478,35],["MEA",760535,1810,1263,48280,275356,25],["SNK",856993,5024,3325,51079,366860,11],["BEV",656961,3058,2504,30555,226409,8],["STA",965464,4089,2876,16825,207320,11],["BRK",539894,2018,1731,16485,169930,5],["FRZ",402664,1723,1025,56727,179520,11],["PCR",528864,1725,1005,33670,235556,2],["HMK",588478,1212,903,47940,253822,6],["GFT",275224,207,240,36235,151338,2],["CAF",365803,1900,965,15033,111375,16]],"z":[["IND",1100,223,20,1034,23833,279],["KOR",1140,201,23,1007,26856,308],["HSR",1050,215,24,952,23888,290],["WHF",848,169,27,327,25594,219],["JPN",706,135,16,626,16484,202],["JAY",670,133,12,641,13842,173],["HEB",601,107,9,437,16014,163],["SAR",805,159,17,617,20794,231],["MAL",489,86,9,453,10857,127],["BEL",925,167,14,819,21966,245],["YEL",398,76,6,332,9904,106],["JUB",507,266,9,412,12764,204],["GAC",442,224,6,351,11342,180],["KON",157,121,5,35,5065,60]]},{"date":"2026-11-18","c":[["EXF",1539771,5548,3643,37868,491012,101],["FRU",997740,6913,4210,32745,284269,86],["VEG",1026653,16059,4840,28717,232937,84],["DAI",1277456,13752,6215,19724,211643,41],["BAK",741438,5311,3602,25982,194558,35],["MEA",793449,1888,1352,40194,269824,32],["SNK",911581,5060,3492,48883,334484,10],["BEV",698277,3228,2640,29348,229001,8],["STA",997718,4234,2919,14650,193453,14],["BRK",565893,2177,1852,14584,151821,5],["FRZ",438999,1907,1138,54641,200729,9],["PCR",569925,1784,1049,31221,216092,2],["HMK",642662,1397,971,63908,310449,5],["GFT",272702,200,223,43449,139863,2],["CAF",376071,1938,992,17158,121570,13]],"z":[["IND",1057,215,16,936,25109,269],["KOR",1160,218,22,1060,26333,302],["HSR",896,177,14,833,19995,224],["WHF",971,187,20,439,28944,265],["JPN",811,157,16,695,19648,208],["JAY",739,135,14,696,15876,197],["HEB",751,145,11,545,20035,196],["SAR",782,154,21,551,20739,200],["MAL",574,117,11,515,13336,161],["BEL",943,200,18,790,23254,246],["YEL",354,63,4,300,8770,93],["JUB",615,309,9,487,15792,245],["GAC",461,244,8,348,12059,186],["KON",111,83,4,21,3629,43]]},{"date":"2026-11-19","c":[["EXF",1451552,5560,3474,37505,402316,78],["FRU",1026450,7285,4310,30254,256751,107],["VEG",1062002,16934,5067,21565,218335,83],["DAI",1245560,13063,6080,21556,235519,58],["BAK",763675,5291,3537,20613,198031,51],["MEA",810761,1987,1315,47565,292262,37],["SNK",966783,5734,3586,45532,343628,12],["BEV",705554,3242,2534,31196,238857,7],["STA",1100567,4414,3203,17665,220818,15],["BRK",561821,2060,1794,16072,159605,4],["FRZ",452880,2022,1115,45654,173851,11],["PCR",562783,1794,1014,40447,230508,2],["HMK",624498,1259,902,51044,298472,5],["GFT",242401,185,204,32161,119564,2],["CAF",407323,2158,1006,16615,125420,16]],"z":[["IND",1042,199,19,969,23060,275],["KOR",1196,234,22,1125,25841,320],["HSR",1025,191,17,960,22484,277],["WHF",947,169,25,487,27359,230],["JPN",791,154,14,737,17459,197],["JAY",727,149,15,689,15247,182],["HEB",597,110,13,409,16108,167],["SAR",832,154,20,576,22291,234],["MAL",586,118,12,533,13333,144],["BEL",845,174,17,687,21202,226],["YEL",420,82,8,355,10291,110],["JUB",538,287,10,459,13101,199],["GAC",581,310,11,460,14825,233],["KON",79,61,3,18,2519,30]]},{"date":"2026-11-20","c":[["EXF",1651013,6018,3873,41035,485251,113],["FRU",1009522,7003,4212,29669,268158,94],["VEG",1171651,18306,5543,27996,265938,104],["DAI",1299584,14412,5981,18151,233479,41],["BAK",753423,5462,3462,25312,193679,42],["MEA",793908,1937,1361,43185,276799,27],["SNK",947771,5466,3562,53309,368321,12],["BEV",720438,3317,2647,27866,235435,9],["STA",1021973,4117,2906,14227,207061,14],["BRK",622017,2281,2056,20015,171663,5],["FRZ",439829,1998,1096,47734,183432,13],["PCR",599548,1937,1075,42201,240397,2],["HMK",668088,1356,1005,55796,271947,6],["GFT",245028,183,201,32354,123169,2],["CAF",408503,2186,993,16590,124411,12]],"z":[["IND",1056,213,22,988,22907,264],["KOR",1049,193,21,945,24193,273],["HSR",1014,208,20,929,22890,279],["WHF",1063,220,30,664,29241,289],["JPN",642,134,11,584,14710,162],["JAY",766,155,13,735,15677,195],["HEB",650,130,10,516,16649,165],["SAR",938,172,18,693,24699,232],["MAL",601,117,8,550,13803,163],["BEL",930,187,21,803,22282,256],["YEL",458,85,8,393,11130,120],["JUB",654,348,12,476,17341,260],["GAC",550,279,12,433,14010,201],["KON",183,144,7,55,5663,67]]},{"date":"2026-11-21","c":[["EXF",1826804,6985,4242,41463,504296,116],["FRU",1185520,8138,4751,38438,338401,98],["VEG",1326580,22258,6387,35897,318391,144],["DAI",1508774,16013,6824,25486,273080,51],["BAK",933276,6622,4277,27183,214900,60],["MEA",954726,2341,1590,50303,304654,32],["SNK",1074222,6341,4065,52668,423981,10],["BEV",795395,3647,2921,27164,238495,9],["STA",1243695,5073,3587,20881,261507,13],["BRK",645916,2568,1928,19778,176149,5],["FRZ",496268,2184,1173,61953,220406,12],["PCR",711587,2128,1234,42910,283044,2],["HMK",764331,1666,1073,63331,337523,6],["GFT",280134,207,223,36463,134325,2],["CAF",483502,2568,1153,20031,131924,16]],"z":[["IND",1369,249,24,1177,33226,333],["KOR",1407,291,23,1224,33877,372],["HSR",1259,263,12,1158,28971,330],["WHF",980,193,19,454,29135,262],["JPN",786,140,16,641,19675,190],["JAY",776,160,14,725,17013,202],["HEB",732,126,17,480,19990,198],["SAR",887,182,22,551,24546,233],["MAL",700,119,15,620,16400,192],["BEL",1104,191,20,837,28798,266],["YEL",512,87,7,419,12936,134],["JUB",538,270,12,389,14214,215],["GAC",578,296,10,398,15660,229],["KON",204,159,8,49,6482,77]]},{"date":"2026-11-22","c":[["EXF",1718142,6527,3953,49174,519539,108],["FRU",1179166,8250,4713,35416,320606,109],["VEG",1259668,21076,5811,30925,294046,129],["DAI",1628794,16876,7763,26089,296965,58],["BAK",871599,5872,4080,26742,225137,49],["MEA",935912,2335,1533,65805,352001,32],["SNK",1186423,6877,4462,58245,483946,13],["BEV",861717,4119,2971,34395,252192,8],["STA",1293804,5584,3610,23610,281506,15],["BRK",707345,2712,2124,22651,212803,6],["FRZ",527982,2376,1318,58841,226744,11],["PCR",694923,2253,1296,44886,295641,3],["HMK",763207,1585,1089,67258,356379,6],["GFT",272061,202,229,32161,125396,2],["CAF",479106,2526,1150,22306,153786,17]],"z":[["IND",1243,260,20,1089,29770,332],["KOR",1450,263,21,1281,34556,403],["HSR",1057,200,29,945,24197,265],["WHF",1241,245,30,802,33990,325],["JPN",862,149,13,757,20645,223],["JAY",804,142,18,699,19137,200],["HEB",757,136,13,486,20968,198],["SAR",977,194,25,688,25969,240],["MAL",790,134,13,692,18903,218],["BEL",1051,186,18,803,27357,269],["YEL",439,90,9,359,10973,117],["JUB",543,290,10,410,14171,207],["GAC",582,299,9,393,15903,211],["KON",205,154,7,37,6738,74]]},{"date":"2026-11-23","c":[["EXF",1485339,5881,3609,47536,472028,85],["FRU",959409,6655,4134,23370,268077,75],["VEG",1051468,16555,4941,25042,249115,110],["DAI",1309039,14410,5989,17515,225685,48],["BAK",709689,4697,3509,21159,184934,40],["MEA",859534,2046,1438,48366,280970,40],["SNK",997347,5935,3651,51348,409732,10],["BEV",744561,3492,2685,35120,240178,10],["STA",1016045,4333,3043,16106,191719,11],["BRK",592557,2323,1868,15487,159386,7],["FRZ",468752,2085,1178,53712,207871,12],["PCR",560595,1813,1045,31887,207938,2],["HMK",689180,1397,1013,52286,310311,7],["GFT",239243,185,194,35710,130902,2],["CAF",405183,2079,992,15310,121370,16]],"z":[["IND",1005,199,13,948,21961,277],["KOR",1095,229,21,979,25549,294],["HSR",1074,192,23,1013,22834,280],["WHF",895,158,20,508,25426,221],["JPN",828,170,17,709,20032,205],["JAY",712,126,13,670,15375,189],["HEB",662,119,10,467,17832,180],["SAR",917,192,25,654,24199,231],["MAL",627,119,12,577,14089,157],["BEL",872,164,17,749,21086,235],["YEL",452,83,9,361,11447,115],["JUB",531,280,11,446,13031,193],["GAC",488,244,8,350,13043,185],["KON",209,165,9,89,6125,77]]},{"date":"2026-11-24","c":[["EXF",1466442,5800,3467,36777,413224,116],["FRU",963963,6677,4139,23974,259476,87],["VEG",1049361,16768,5178,25041,248054,112],["DAI",1307200,14030,6334,17771,220699,61],["BAK",733328,4943,3532,21246,184863,43],["MEA",767472,1747,1265,44914,286893,30],["SNK",893217,4973,3314,46099,357348,12],["BEV",719537,3390,2637,24062,207548,7],["STA",1076375,4660,3188,17140,219256,13],["BRK",594086,2261,1961,20152,181421,6],["FRZ",456647,1966,1198,50835,173033,12],["PCR",607759,1866,1091,40575,251986,2],["HMK",681825,1387,1032,52880,295995,7],["GFT",227063,161,185,31682,116939,1],["CAF",396361,2112,1028,17320,119546,16]],"z":[["IND",1139,198,23,1034,26027,299],["KOR",1210,240,30,1061,28446,328],["HSR",1067,214,22,957,24722,293],["WHF",866,168,25,498,24328,237],["JPN",651,127,12,588,15016,172],["JAY",620,128,10,582,13547,163],["HEB",591,103,12,429,15635,158],["SAR",908,181,26,611,24415,225],["MAL",535,107,11,480,12390,141],["BEL",987,195,16,748,25813,238],["YEL",402,77,6,344,9835,102],["JUB",581,301,9,456,14967,224],["GAC",497,251,8,404,12544,196],["KON",235,180,9,74,7234,87]]},{"date":"2026-11-25","c":[["EXF",1478522,5858,3670,33315,418381,120],["FRU",904884,6281,3949,21425,219508,88],["VEG",1008799,16039,5079,22182,225068,113],["DAI",1228442,13070,5886,18272,236182,52],["BAK",715398,4731,3412,22496,179482,46],["MEA",824628,1997,1391,52440,285196,38],["SNK",949817,5268,3682,49384,392716,10],["BEV",690668,3177,2481,25392,229168,8],["STA",1000034,4302,2954,17335,198161,12],["BRK",541083,2119,1707,18263,162258,6],["FRZ",408575,1797,1004,46396,187523,9],["PCR",550033,1709,1064,39277,232314,2],["HMK",676632,1425,1017,50795,296245,6],["GFT",232407,173,191,36995,127504,2],["CAF",417639,2253,1067,20704,129534,15]],"z":[["IND",1028,183,22,968,21924,268],["KOR",1252,254,25,1177,26952,302],["HSR",1019,189,19,930,23190,275],["WHF",977,187,23,582,27393,253],["JPN",685,140,10,613,16099,166],["JAY",703,124,11,668,14959,191],["HEB",580,108,12,411,15489,144],["SAR",809,150,17,569,21641,196],["MAL",673,137,10,591,16121,183],["BEL",813,146,21,670,20035,205],["YEL",378,75,8,310,9411,105],["JUB",526,266,10,439,12999,208],["GAC",417,224,10,323,10671,162],["KON",258,195,10,113,7560,97]]},{"date":"2026-11-26","c":[["EXF",1519456,5496,3610,43331,468880,83],["FRU",1034808,7658,4294,31409,281832,76],["VEG",1061998,16981,5101,26146,252730,91],["DAI",1350929,15005,6746,19178,262680,45],["BAK",768687,5051,3805,21722,199596,48],["MEA",790450,1952,1374,56427,293076,30],["SNK",950740,5212,3580,45422,335051,10],["BEV",714678,3256,2563,27314,244791,6],["STA",1105906,4410,3279,16725,241724,12],["BRK",573611,2119,1836,17003,158973,5],["FRZ",472685,1957,1214,46715,180929,14],["PCR",604929,1929,1106,35439,220360,2],["HMK",680735,1382,1035,51788,282320,6],["GFT",231345,177,205,38180,125682,2],["CAF",410808,2170,1047,15116,111920,14]],"z":[["IND",1206,210,25,1079,27999,302],["KOR",1109,224,19,1004,25599,281],["HSR",1103,199,17,1023,24719,271],["WHF",999,169,26,486,29191,269],["JPN",753,146,16,663,17772,206],["JAY",609,118,11,571,13248,161],["HEB",641,118,15,392,17851,178],["SAR",919,170,24,683,23895,236],["MAL",562,106,10,511,12876,152],["BEL",936,180,24,775,23006,240],["YEL",398,70,6,346,9598,101],["JUB",623,317,8,495,16018,242],["GAC",568,285,7,480,14074,216],["KON",254,193,9,101,7590,94]]},{"date":"2026-11-27","c":[["EXF",1524263,5586,3715,39659,452355,116],["FRU",1076150,7788,4658,27353,300087,101],["VEG",1213884,19109,5817,33281,274012,122],["DAI",1359066,14108,6597,20989,249083,55],["BAK",830410,5522,3866,22932,199384,39],["MEA",815587,1875,1391,51777,283822,36],["SNK",944637,5536,3707,48556,379439,9],["BEV",721921,3425,2662,24869,218055,7],["STA",1046696,4518,3076,17816,209567,11],["BRK",595886,2389,1955,18338,155263,5],["FRZ",463198,2077,1156,56836,202665,13],["PCR",596435,1870,1152,33255,238412,2],["HMK",729001,1479,1110,66758,332128,6],["GFT",253903,195,215,32139,134882,2],["CAF",419893,2160,1068,17884,122769,16]],"z":[["IND",1115,231,16,1051,24280,289],["KOR",1220,234,19,1103,28305,302],["HSR",1145,208,26,1046,25758,297],["WHF",931,189,25,483,26829,257],["JPN",711,142,17,585,17601,178],["JAY",674,123,11,640,14327,184],["HEB",662,121,16,505,17064,173],["SAR",914,181,21,660,24157,231],["MAL",534,112,9,497,11822,142],["BEL",972,180,18,850,23214,271],["YEL",495,93,10,417,12124,131],["JUB",637,330,13,506,16175,253],["GAC",582,302,8,447,15183,217],["KON",259,197,11,104,7665,99]]},{"date":"2026-11-28","c":[["EXF",1718907,6206,4142,46694,480403,100],["FRU",1221098,8307,4958,31593,299971,94],["VEG",1333775,20889,6439,27505,276274,100],["DAI",1476988,15511,7007,25217,269959,47],["BAK",927917,6256,4415,25547,235823,63],["MEA",934752,2245,1491,60553,324461,36],["SNK",1075931,6251,4038,60480,391280,12],["BEV",830992,3817,3030,34551,265835,10],["STA",1194385,5029,3438,18674,241929,14],["BRK",670292,2684,2020,23739,191781,5],["FRZ",527442,2329,1289,61176,221297,14],["PCR",684033,2132,1214,43613,268600,2],["HMK",800955,1605,1112,55740,328406,6],["GFT",294958,227,251,43992,154744,2],["CAF",528460,2786,1326,18800,150143,23]],"z":[["IND",1348,272,28,1218,30931,371],["KOR",1488,301,32,1287,35674,372],["HSR",1070,189,23,944,25179,284],["WHF",1149,229,31,492,34311,301],["JPN",836,164,16,719,20207,201],["JAY",715,123,11,662,16057,179],["HEB",770,148,17,516,20919,204],["SAR",990,195,25,596,27610,274],["MAL",727,133,13,631,17479,203],["BEL",935,189,14,655,25270,259],["YEL",483,90,8,384,12329,131],["JUB",635,335,12,495,16333,229],["GAC",532,283,12,393,13934,203],["KON",313,243,13,122,9323,121]]},{"date":"2026-11-29","c":[["EXF",1775907,6904,3980,44653,543608,117],["FRU",1166766,8516,4702,31777,333001,110],["VEG",1319710,21567,6275,28080,281512,99],["DAI",1482041,15963,6596,26978,287792,50],["BAK",903598,6214,4180,27060,232093,59],["MEA",932465,2178,1495,57367,342804,32],["SNK",1165432,6991,4196,60471,438643,12],["BEV",839618,4203,3054,30420,266601,9],["STA",1169928,4674,3149,19204,246416,12],["BRK",726950,2701,2258,18021,195896,8],["FRZ",544367,2349,1312,61161,239924,11],["PCR",650594,2046,1197,40401,271337,2],["HMK",804945,1741,1164,62717,391219,8],["GFT",287564,216,228,35618,144167,2],["CAF",482151,2496,1164,21990,136941,17]],"z":[["IND",1126,211,25,1034,25161,290],["KOR",1457,249,29,1195,36378,400],["HSR",1189,243,22,1076,27377,289],["WHF",988,206,27,445,29237,242],["JPN",758,148,16,659,18100,192],["JAY",794,142,15,717,18318,212],["HEB",755,147,12,524,20433,194],["SAR",882,159,22,574,24087,237],["MAL",696,121,15,593,16879,179],["BEL",1118,226,19,770,30301,269],["YEL",518,101,10,414,13145,124],["JUB",682,363,13,431,18928,272],["GAC",549,279,10,365,15018,214],["KON",322,249,12,142,9444,124]]},{"date":"2026-11-30","c":[["EXF",1491000,5822,3681,43190,428488,96],["FRU",1062364,7370,4327,27098,285227,82],["VEG",1094914,17456,5441,24156,235001,87],["DAI",1333477,15245,6041,20705,249098,42],["BAK",783415,5568,3643,22828,193412,48],["MEA",792498,1905,1283,48602,254495,28],["SNK",996795,5914,3687,43377,359754,10],["BEV",696921,3492,2502,24216,201392,6],["STA",1089227,4566,3012,15614,197041,12],["BRK",561328,2078,1785,16940,160437,4],["FRZ",439343,1859,1135,59179,182765,13],["PCR",628041,1936,1112,34778,228437,2],["HMK",711757,1478,1044,54953,347365,7],["GFT",234304,179,202,32610,106126,2],["CAF",426600,2280,1089,17593,119468,15]],"z":[["IND",1076,197,21,1027,22254,267],["KOR",1208,246,21,1100,27678,304],["HSR",1150,227,26,1052,25837,295],["WHF",851,173,17,468,24419,224],["JPN",599,124,12,514,14492,159],["JAY",797,140,19,749,16911,212],["HEB",582,103,10,454,14993,147],["SAR",882,183,21,677,22674,218],["MAL",612,119,11,574,13310,167],["BEL",818,161,17,646,20843,202],["YEL",475,81,8,407,11566,122],["JUB",641,334,11,524,16102,243],["GAC",510,269,7,378,13505,186],["KON",299,224,4,169,8592,117]]},{"date":"2026-12-01","c":[["EXF",1517131,5923,3565,40158,500196,88],["FRU",983020,7303,4190,23921,268238,85],["VEG",1039314,17542,5016,22284,229296,90],["DAI",1315788,13772,6419,17407,225321,50],["BAK",724356,5021,3601,22362,180972,44],["MEA",822625,1964,1429,45562,260363,29],["SNK",970773,5435,3804,47893,384113,9],["BEV",723017,3613,2639,28564,224112,8],["STA",984052,4207,2819,16958,214997,10],["BRK",571505,2128,1870,17612,158077,5],["FRZ",421411,1808,1065,46042,168244,10],["PCR",586014,1773,1132,44457,248670,2],["HMK",710274,1413,1030,65740,316344,7],["GFT",219063,161,194,25381,109891,2],["CAF",403702,2149,1015,15175,115934,15]],"z":[["IND",1121,219,22,1046,24523,287],["KOR",1190,203,18,1124,25750,308],["HSR",954,189,19,898,20487,256],["WHF",1106,188,27,545,32295,305],["JPN",745,131,17,665,17262,187],["JAY",630,121,13,605,12590,166],["HEB",742,133,16,564,19234,180],["SAR",657,134,14,495,17106,165],["MAL",578,102,12,522,13255,155],["BEL",1037,194,20,839,26124,262],["YEL",457,91,9,365,11583,115],["JUB",522,280,11,401,13477,194],["GAC",487,248,8,333,13237,190],["KON",233,179,5,133,6615,92]]},{"date":"2026-12-02","c":[["EXF",1558638,5776,3665,38568,438417,93],["FRU",956758,6763,3898,23922,258936,91],["VEG",1131803,17804,5429,24482,238809,96],["DAI",1239153,13028,5784,16044,229596,47],["BAK",840142,5968,3955,25444,199542,42],["MEA",799632,2002,1376,56436,307342,31],["SNK",994806,5619,3851,53040,357885,10],["BEV",680780,3291,2469,27008,214464,8],["STA",983825,4144,2950,14967,183490,10],["BRK",612425,2342,1934,17718,157382,7],["FRZ",427560,1779,1091,45673,163075,11],["PCR",584254,1781,1066,32596,231283,2],["HMK",709428,1468,1053,55242,344636,5],["GFT",268788,203,233,35395,145096,2],["CAF",420330,2123,1036,18700,129073,17]],"z":[["IND",1056,204,19,993,22881,283],["KOR",1148,199,24,1028,26634,308],["HSR",1016,180,20,941,22538,268],["WHF",946,194,21,479,27551,246],["JPN",797,137,18,694,18945,196],["JAY",608,117,11,548,14077,161],["HEB",536,105,8,404,14078,134],["SAR",918,176,19,685,24021,243],["MAL",716,129,11,665,16011,191],["BEL",894,157,15,677,23375,226],["YEL",494,99,10,414,12146,133],["JUB",490,249,8,382,12638,176],["GAC",518,279,8,359,14038,202],["KON",341,261,7,212,9481,127]]},{"date":"2026-12-03","c":[["EXF",1552135,5951,3650,48070,484358,113],["FRU",1021271,7326,4144,23611,256562,82],["VEG",1069686,17633,5231,31327,241671,103],["DAI",1342024,14178,6266,22782,258267,52],["BAK",904831,6067,4167,24756,219303,50],["MEA",878279,1998,1524,54459,331366,37],["SNK",914987,4997,3312,50868,368036,8],["BEV",735369,3386,2760,30976,257760,10],["STA",1024227,4164,2905,16090,202984,12],["BRK",581159,2263,1829,17410,175456,6],["FRZ",444812,1975,1093,49644,177463,12],["PCR",606514,1857,1117,41225,249176,2],["HMK",750410,1549,1122,66600,341278,7],["GFT",325786,252,267,47477,162571,3],["CAF",454394,2355,1166,21718,133823,19]],"z":[["IND",1133,232,16,1074,24381,292],["KOR",1282,262,21,1179,29017,324],["HSR",1125,215,22,1060,24145,282],["WHF",905,182,23,490,25891,224],["JPN",707,145,14,628,16579,184],["JAY",698,129,13,648,15461,178],["HEB",559,107,11,402,14864,140],["SAR",883,150,18,610,23803,224],["MAL",584,114,12,544,12793,160],["BEL",902,172,17,775,21832,231],["YEL",468,96,9,392,11535,119],["JUB",577,298,12,480,14254,221],["GAC",558,292,11,386,15043,211],["KON",377,289,8,223,10612,150]]},{"date":"2026-12-04","c":[["EXF",1506079,5902,3688,38241,458564,123],["FRU",1015934,7576,4201,26801,257953,74],["VEG",1102308,18032,5414,24195,220497,109],["DAI",1457094,15275,6836,19934,238287,46],["BAK",982686,6955,4732,26303,234406,57],["MEA",819342,1937,1341,42012,269668,38],["SNK",1047896,6266,3945,52090,402994,11],["BEV",797890,3774,2941,33159,263309,9],["STA",1171082,4848,3368,19045,239214,14],["BRK",638497,2347,1936,20493,175459,7],["FRZ",475585,2135,1184,68718,217423,10],["PCR",616156,2008,1091,31559,224507,2],["HMK",749575,1568,1046,55993,348734,6],["GFT",358412,278,292,52751,183848,2],["CAF",441538,2236,1112,22898,143791,17]],"z":[["IND",1241,222,24,1172,26482,330],["KOR",1220,211,20,1133,27186,297],["HSR",1161,238,24,1089,25063,303],["WHF",939,184,21,498,27080,230],["JPN",797,150,14,685,19342,222],["JAY",735,129,15,699,15273,199],["HEB",625,122,11,418,17084,167],["SAR",927,173,25,689,24073,223],["MAL",685,117,10,628,15640,190],["BEL",959,179,14,791,24073,234],["YEL",445,88,7,381,10867,116],["JUB",520,262,7,421,13220,207],["GAC",546,287,10,415,14213,212],["KON",357,281,9,219,9909,138]]},{"date":"2026-12-05","c":[["EXF",1729891,6760,4031,53826,527976,140],["FRU",1203261,8193,4871,38078,324718,113],["VEG",1325778,22097,6030,38524,298182,131],["DAI",1615497,17358,7291,28060,312807,59],["BAK",1235203,8880,5788,36810,272207,75],["MEA",1036301,2584,1598,66924,346990,34],["SNK",1172854,6995,4302,67786,461908,15],["BEV",851926,4156,2968,29937,245606,9],["STA",1248665,5441,3497,16887,231601,12],["BRK",674329,2634,2041,22355,183549,6],["FRZ",549285,2451,1318,75524,231656,13],["PCR",685793,2074,1230,38970,255501,3],["HMK",842709,1705,1130,79877,405548,7],["GFT",452997,340,373,56033,221571,4],["CAF",521176,2653,1220,18152,140986,16]],"z":[["IND",1385,236,25,1239,32366,373],["KOR",1477,289,28,1285,35383,394],["HSR",1113,197,26,945,26989,297],["WHF",1025,196,26,421,30878,246],["JPN",833,141,12,711,20434,217],["JAY",740,152,16,676,16694,201],["HEB",742,145,14,436,20998,201],["SAR",956,178,22,624,26149,235],["MAL",581,116,12,506,13856,148],["BEL",1181,206,25,891,30733,291],["YEL",523,106,7,422,13313,134],["JUB",740,383,12,563,19315,291],["GAC",613,308,15,439,16217,232],["KON",424,331,8,252,11966,155]]},{"date":"2026-12-06","c":[["EXF",1914372,7183,4325,54739,546712,150],["FRU",1282727,9115,4948,28400,308623,102],["VEG",1360813,21581,6342,32340,323025,112],["DAI",1542486,16724,7134,25175,274898,47],["BAK",1302006,8732,5807,35270,335980,70],["MEA",962130,2246,1508,52953,361887,42],["SNK",1154215,6715,4232,62119,435068,14],["BEV",895707,4212,3175,38856,268274,11],["STA",1254831,5156,3378,19750,226545,11],["BRK",744753,2897,2192,22315,220053,7],["FRZ",525556,2379,1232,59367,209597,10],["PCR",719414,2200,1214,36771,264233,3],["HMK",929843,2005,1292,90028,460105,7],["GFT",528831,382,423,74200,277581,3],["CAF",501779,2592,1193,22838,152120,20]],"z":[["IND",1324,277,25,1218,29793,329],["KOR",1405,274,24,1255,32950,349],["HSR",1277,263,28,1168,28753,342],["WHF",1057,211,25,354,32874,269],["JPN",853,173,18,710,21056,235],["JAY",815,167,15,747,18441,211],["HEB",696,133,14,418,19558,186],["SAR",1024,182,25,691,27666,249],["MAL",767,156,10,681,18235,194],["BEL",1079,183,25,808,28077,271],["YEL",499,95,8,391,12843,130],["JUB",762,393,13,573,19975,303],["GAC",655,328,14,517,16664,241],["KON",385,302,6,237,10801,149]]},{"date":"2026-12-07","c":[["EXF",1481979,5614,3406,45398,475354,91],["FRU",977003,7340,3993,24282,239107,91],["VEG",1148476,19208,5489,28184,263502,113],["DAI",1319548,13699,6272,18193,223663,47],["BAK",1061693,7615,4843,34132,249051,55],["MEA",853839,2103,1438,53449,293924,38],["SNK",941585,5536,3503,58327,392071,10],["BEV",711456,3399,2581,25856,204912,7],["STA",1111515,4815,3051,18277,228071,12],["BRK",636208,2564,2024,17829,180254,5],["FRZ",465613,1943,1134,59440,190193,10],["PCR",628101,1993,1118,34465,252702,2],["HMK",801765,1673,1114,62721,374937,5],["GFT",430475,329,342,67211,224729,3],["CAF",454819,2361,1172,21025,149068,17]],"z":[["IND",1214,238,31,1117,26791,312],["KOR",1261,260,24,1173,27831,313],["HSR",1122,220,26,1053,24006,307],["WHF",1000,186,26,501,29048,249],["JPN",688,131,16,590,16546,187],["JAY",690,132,16,641,15055,169],["HEB",596,117,13,351,16796,162],["SAR",935,159,25,674,24585,240],["MAL",570,97,10,526,12797,144],["BEL",899,165,12,685,23560,228],["YEL",454,89,10,380,11132,119],["JUB",636,326,14,511,16012,243],["GAC",539,272,9,432,13711,194],["KON",407,206,7,315,10520,160]]},{"date":"2026-12-08","c":[["EXF",1581332,5928,3656,42974,486086,108],["FRU",1036541,7507,4279,31620,296446,80],["VEG",1210706,19425,5905,32407,291524,125],["DAI",1384418,14707,6442,18250,246622,55],["BAK",1121794,7382,5353,28046,267163,75],["MEA",871273,1990,1426,47591,309712,39],["SNK",1025787,6002,3718,59616,405867,10],["BEV",730236,3555,2590,28094,245573,6],["STA",1038750,4383,2797,15670,188340,10],["BRK",638412,2502,1899,15297,162282,6],["FRZ",468558,1984,1101,58329,197482,9],["PCR",576818,1865,1032,30388,222656,2],["HMK",795472,1729,1119,67725,370135,6],["GFT",488485,365,406,56932,241516,3],["CAF",475260,2533,1132,18660,147060,15]],"z":[["IND",1011,175,22,937,22286,273],["KOR",1250,251,19,1158,28076,305],["HSR",1149,232,27,1073,24799,306],["WHF",1060,211,23,601,30146,256],["JPN",874,182,18,757,20947,243],["JAY",668,116,11,628,14548,176],["HEB",676,131,11,543,17178,179],["SAR",951,163,26,746,24062,238],["MAL",655,117,14,592,14985,162],["BEL",954,181,14,795,23780,236],["YEL",497,98,8,400,12611,124],["JUB",555,294,8,425,14481,215],["GAC",550,284,9,452,13793,200],["KON",268,144,5,202,6996,97]]},{"date":"2026-12-09","c":[["EXF",1550686,5577,3484,35102,422993,111],["FRU",991563,7007,4045,26902,274940,72],["VEG",1107565,17070,5243,22613,222609,85],["DAI",1345155,14368,6345,21996,265675,60],["BAK",1216340,8154,5455,40696,320681,61],["MEA",843789,2080,1388,53672,308885,40],["SNK",979996,5813,3548,49397,359694,12],["BEV",726838,3311,2486,33766,236278,7],["STA",1072391,4598,2978,14568,211490,11],["BRK",588079,2160,1776,17861,168097,6],["FRZ",450016,2016,1131,62568,198233,10],["PCR",596772,1932,1028,42320,256102,2],["HMK",757718,1538,1098,55702,326362,6],["GFT",530180,410,412,64300,251159,4],["CAF",435209,2342,1017,15770,120366,16]],"z":[["IND",1141,227,17,1080,24581,286],["KOR",1256,227,27,1164,27690,332],["HSR",1082,186,22,1017,23251,281],["WHF",973,195,26,592,27015,260],["JPN",755,143,15,673,17641,197],["JAY",714,140,11,669,15679,178],["HEB",672,139,14,520,17281,180],["SAR",865,152,20,627,22816,214],["MAL",650,111,14,610,13947,176],["BEL",855,158,15,719,21080,221],["YEL",408,80,8,346,9963,108],["JUB",633,317,10,525,15805,234],["GAC",562,303,14,422,14569,218],["KON",311,167,4,200,8656,121]]},{"date":"2026-12-10","c":[["EXF",1505632,5429,3461,45929,493899,108],["FRU",995062,7019,3970,22468,245640,91],["VEG",1064879,17323,5199,27442,233391,90],["DAI",1339747,15037,6203,20246,262571,44],["BAK",1300640,9259,5860,42309,317054,82],["MEA",818719,2051,1303,45720,275630,27],["SNK",917845,5161,3405,54953,378719,8],["BEV",738551,3647,2544,28439,246834,9],["STA",1070366,4380,2972,19092,226060,10],["BRK",571590,2104,1801,14698,160539,5],["FRZ",447171,1928,1083,63251,180077,9],["PCR",562268,1687,1012,32839,217417,2],["HMK",732291,1501,1012,67885,356754,7],["GFT",572216,413,463,70157,268901,5],["CAF",455641,2394,1091,22619,141658,14]],"z":[["IND",1091,199,22,1005,24409,281],["KOR",1232,249,21,1111,28585,301],["HSR",1029,199,22,954,22690,272],["WHF",976,174,29,403,29221,254],["JPN",844,153,17,776,18928,210],["JAY",692,132,14,653,14715,183],["HEB",783,138,13,608,20235,196],["SAR",965,187,28,700,25239,256],["MAL",573,101,10,532,12748,139],["BEL",877,181,18,701,22207,234],["YEL",422,78,7,368,10126,103],["JUB",612,311,9,518,15105,238],["GAC",453,229,9,355,11589,167],["KON",383,191,7,290,9991,139]]}]};
+</script>
+<script>
+/* FirstClub quick-commerce dashboard — daily-aggregation app */
+const D = window.DASHBOARD_DATA;
+const CATS = D.cats||{}; const CORDER = Object.keys(CATS);
+const ZONES = D.zones||{}; const ZORDER = Object.keys(ZONES);
+const CK=['gmv','items','lines','promo','promoGmv','qc'];
+const ZK=['orders','newOrd','cancel','onTime','delMin','promoOrd'];
+const DAYS=(D.days||[]).map(d=>({date:d.date,
+  c:d.c.map(r=>{const o={id:r[0]};CK.forEach((k,i)=>o[k]=r[i+1]);return o;}),
+  z:d.z.map(r=>{const o={id:r[0]};ZK.forEach((k,i)=>o[k]=r[i+1]);return o;})}));
+const LATEST=DAYS.length?DAYS[DAYS.length-1].date:D.meta.latestDate;
+const FIRST=DAYS.length?DAYS[0].date:LATEST;
+const TARGET_MIN = 30;        // delivery promise (minutes)
+const TARGET_ROI = 8;         // promo GMV per ₹1 of promo spend
+const PALETTE=['#2563eb','#0e8f86','#4b57a8','#c98a2b','#1f7fb6','#1f9d57','#8a4f9e','#d4564b','#475569','#0ea5b7'];
+
+const CAMPAIGN_GROUPS=[
+ {"p": "Exotic Fruits", "a": ["FC-EXF"], "c": ["FC_ Exotic Fruits – Avocado Week (Coupon)", "FC_ Exotic Fruits – Persimmon Season Drop (CRM Push)", "FC_ Exotic Fruits – Chef Recipe Reels (Influencer)", "FC_ Exotic Fruits – HDFC Card 10% Off (Bank Offer)"]},
+ {"p": "Fresh Fruits", "a": ["FC-FRU"], "c": ["FC_ Fresh Fruits – Morning Fruit Box (Membership)", "FC_ Fresh Fruits – Modi Apple Launch (CRM Push)", "FC_ Fresh Fruits – First Order 20% Off (Coupon)"]},
+ {"p": "Fresh Vegetables", "a": ["FC-VEG"], "c": ["FC_ Fresh Vegetables – Farm-to-Door Story (Influencer)", "FC_ Fresh Vegetables – Weekly Veg Basket (Membership)", "FC_ Fresh Vegetables – Rain Day Free Delivery (Coupon)"], "off": ["FC_ Fresh Vegetables – Rain Day Free Delivery (Coupon)"]},
+ {"p": "Dairy & Eggs", "a": ["FC-DAI"], "c": ["FC_ Dairy & Eggs – A2 Milk Subscription (Membership)", "FC_ Dairy & Eggs – Free-range Eggs Trial (Sampling)", "FC_ Dairy & Eggs – Ghee Festive Pack (Coupon)"]},
+ {"p": "Bakery & Breads", "a": ["FC-BAK"], "c": ["FC_ Bakery & Breads – Sourdough Fridays (CRM Push)", "FC_ Bakery & Breads – Christmas Plum Cake Pre-order (Coupon)", "FC_ Bakery & Breads – Croissant Tasting (Sampling)"]},
+ {"p": "Meat & Seafood", "a": ["FC-MEA"], "c": ["FC_ Meat & Seafood – Weekend Seafood Fest (Coupon)", "FC_ Meat & Seafood – ICICI Card Rs 150 Off (Bank Offer)", "FC_ Meat & Seafood – Fresh Catch Alerts (CRM Push)"], "off": ["FC_ Meat & Seafood – Fresh Catch Alerts (CRM Push)"]},
+ {"p": "Snacks & Chocolates", "a": ["FC-SNK"], "c": ["FC_ Snacks & Chocolates – Diwali Gift Tins (Coupon)", "FC_ Snacks & Chocolates – Healthy Snacking Creators (Influencer)", "FC_ Snacks & Chocolates – Buy 2 Get 1 (Coupon)"], "off": ["FC_ Snacks & Chocolates – Diwali Gift Tins (Coupon)"]},
+ {"p": "Beverages & Coffee", "a": ["FC-BEV"], "c": ["FC_ Beverages & Coffee – Specialty Coffee Sampler (Sampling)", "FC_ Beverages & Coffee – Cold Brew Push (CRM Push)"]},
+ {"p": "Staples (Lab-tested)", "a": ["FC-STA"], "c": ["FC_ Staples (Lab-tested) – Lab-tested Atta Story (Influencer)", "FC_ Staples (Lab-tested) – Monthly Staples Saver (Membership)", "FC_ Staples (Lab-tested) – Axis Card 5% Off (Bank Offer)"]},
+ {"p": "Breakfast & Spreads", "a": ["FC-BRK"], "c": ["FC_ Breakfast & Spreads – Granola Trial Pack (Sampling)", "FC_ Breakfast & Spreads – Breakfast Combo (Coupon)"]},
+ {"p": "Frozen & Ready-to-eat", "a": ["FC-FRZ"], "c": ["FC_ Frozen & Ready-to-eat – Ready Meals 30% Off (Coupon)", "FC_ Frozen & Ready-to-eat – Late-night Cravings (CRM Push)"]},
+ {"p": "Personal Care", "a": ["FC-PCR"], "c": ["FC_ Personal Care – Clean Beauty Edit (Influencer)", "FC_ Personal Care – Bundle & Save (Coupon)"]},
+ {"p": "Home & Kitchen", "a": ["FC-HMK"], "c": ["FC_ Home & Kitchen – Kitchen Launch Week (Coupon)", "FC_ Home & Kitchen – Cookware Creators (Influencer)", "FC_ Home & Kitchen – SBI Card No-cost EMI (Bank Offer)"]},
+ {"p": "Gifting & Hampers", "a": ["FC-GFT"], "c": ["FC_ Gifting & Hampers – Diwali Hampers (Coupon)", "FC_ Gifting & Hampers – Corporate Gifting (CRM Push)", "FC_ Gifting & Hampers – Christmas Hampers (Coupon)"], "off": ["FC_ Gifting & Hampers – Diwali Hampers (Coupon)"]},
+ {"p": "FirstClub Café", "a": ["FC-CAF"], "c": ["FC_ FirstClub Café – Free Coffee on Rs 999+ (Coupon)", "FC_ FirstClub Café – Café Launch HSR (CRM Push)"]}
+];
+
+// ---------- formatting ----------
+const inr=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0});
+function money(n){n=n||0; if(n>=1e7)return '₹'+(n/1e7).toFixed(2)+'Cr'; if(n>=1e5)return '₹'+(n/1e5).toFixed(2)+'L'; return '₹'+inr.format(Math.round(n));}
+const num=n=>inr.format(Math.round(n||0));
+const pct=n=>(n||0).toFixed(1)+'%';
+const x=n=>(n||0).toFixed(2)+'×';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function pretty(d){const[y,m,da]=d.split('-');return parseInt(da)+' '+MON[parseInt(m)-1]+' '+y;}
+function prettyShort(d){const[y,m,da]=d.split('-');return parseInt(da)+' '+MON[parseInt(m)-1];}
+
+// ---------- date helpers ----------
+function parseD(s){const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);}
+function fmtD(dt){return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');}
+function addDays(s,n){const d=parseD(s);d.setDate(d.getDate()+n);return fmtD(d);}
+function daysBetween(s,e){return Math.round((parseD(e)-parseD(s))/864e5)+1;}
+function presetRange(key){
+  const L=LATEST;
+  if(typeof key==='number') return [addDays(L,key), L];
+  if(key==='tw'){const d=parseD(L);const dow=(d.getDay()+6)%7;return [addDays(L,-dow), L];}
+  if(key==='lw'){const d=parseD(L);const dow=(d.getDay()+6)%7;const monThis=addDays(L,-dow);return [addDays(monThis,-7), addDays(monThis,-1)];}
+  if(key==='tm'){const[y,m]=L.split('-');return [y+'-'+m+'-01', L];}
+  if(key==='lm'){const[y,m]=L.split('-').map(Number);const pm=m===1?12:m-1;const py=m===1?y-1:y;const last=new Date(py,pm,0).getDate();
+    return [py+'-'+String(pm).padStart(2,'0')+'-01', py+'-'+String(pm).padStart(2,'0')+'-'+String(last).padStart(2,'0')];}
+  if(key==='life') return [FIRST, L];
+  return [FIRST, L];
+}
+const PRESETS=[['Last 3 days',-2],['Last 7 days',-6],['Last 10 days',-9],['Last 15 days',-14],
+  ['Last 30 days',-29],['Last 65 days',-64],['This week','tw'],['Last week','lw'],
+  ['This month','tm'],['Last month','lm'],['Lifetime','life']];
+
+// ---------- aggregation ----------
+function blankC(id){const o={id};CK.forEach(k=>o[k]=0);return o;}
+function blankZ(id){const o={id};ZK.forEach(k=>o[k]=0);return o;}
+function aggregate(s,e){
+  const cm={},zm={}; CORDER.forEach(id=>cm[id]=blankC(id)); ZORDER.forEach(id=>zm[id]=blankZ(id));
+  let days=0;
+  for(const d of DAYS){ if(d.date<s||d.date>e) continue; days++;
+    for(const p of d.c){const o=cm[p.id]; if(o) CK.forEach(k=>o[k]+=p[k]||0);}
+    for(const p of d.z){const o=zm[p.id]; if(o) ZK.forEach(k=>o[k]+=p[k]||0);} }
+  const Z=Object.values(zm).map(enrichZ);
+  const T={days}; ZK.forEach(k=>T[k]=Z.reduce((a,z)=>a+z[k],0));
+  const C0=Object.values(cm); CK.forEach(k=>T[k]=C0.reduce((a,c)=>a+c[k],0));
+  T.delivered=T.orders-T.cancel;
+  T.aov=T.delivered?T.gmv/T.delivered:0; T.ipo=T.delivered?T.items/T.delivered:0;
+  T.avgDel=T.delivered?T.delMin/T.delivered:0; T.otp=T.delivered?T.onTime/T.delivered*100:0;
+  T.cr=T.orders?T.cancel/T.orders*100:0; T.repeat=T.orders?(T.orders-T.newOrd)/T.orders*100:0;
+  T.roi=T.promo?T.promoGmv/T.promo:0; T.burn=T.gmv?T.promo/T.gmv*100:0; T.promoRate=T.orders?T.promoOrd/T.orders*100:0;
+  T.qcr=T.lines?T.qc/T.lines*100:0;
+  const C=C0.map(c=>enrichC(c,T));
+  return {C,Z,T};
+}
+function enrichC(o,T){
+  o.name=CATS[o.id]||o.id; o.code='FC-'+o.id;
+  o.share=T.gmv?o.gmv/T.gmv*100:0; o.pen=T.delivered?o.lines/T.delivered*100:0;
+  o.aip=o.items?o.gmv/o.items:0; o.roi=o.promo?o.promoGmv/o.promo:0;
+  o.burn=o.gmv?o.promo/o.gmv*100:0; o.qcr=o.lines?o.qc/o.lines*100:0; o.promoShare=o.gmv?o.promoGmv/o.gmv*100:0;
+  o.status=statusC(o); return o;
+}
+function enrichZ(o){
+  const z=ZONES[o.id]||{}; o.name=z.n||o.id; o.city=z.city||''; o.code='Z-'+o.id; o.open=z.open;
+  o.delivered=o.orders-o.cancel; o.avgDel=o.delivered?o.delMin/o.delivered:0;
+  o.otp=o.delivered?o.onTime/o.delivered*100:0; o.cr=o.orders?o.cancel/o.orders*100:0;
+  o.repeat=o.orders?(o.orders-o.newOrd)/o.orders*100:0; o.promoRate=o.orders?o.promoOrd/o.orders*100:0;
+  o.status=statusZ(o); return o;
+}
+function statusC(o){
+  if(!o.gmv) return 'good';
+  if(o.qcr>2.6||o.burn>12||(o.promo>100000&&o.roi<4.5)) return 'alert';
+  if(o.qcr>1.8||o.burn>8||o.roi<6.5) return 'watch';
+  if(o.roi>11&&o.qcr<1&&o.burn<3) return 'star';
+  return 'good';
+}
+function statusZ(o){
+  if(!o.orders) return 'good';
+  if(o.avgDel>TARGET_MIN||o.otp<70||o.cr>4) return 'alert';
+  if(o.avgDel>27||o.otp<80||o.cr>3) return 'watch';
+  if(o.avgDel<23.5&&o.otp>90&&o.cr<2.5) return 'star';
+  return 'good';
+}
+
+// ---------- state ----------
+let CUR=[], ZCUR=[], TOT={}, RANGE={start:'',end:'',label:''};
+function sum(k){return CUR.reduce((a,p)=>a+(p[k]||0),0);}
+function setRange(s,e,label){
+  RANGE={start:s,end:e,label:label||(prettyShort(s)+' – '+prettyShort(e))};
+  const A=aggregate(s,e); CUR=A.C; ZCUR=A.Z.filter(z=>z.orders>0); TOT=A.T;
+  document.getElementById('dateChipText').textContent='Data till '+prettyShort(LATEST);
+  document.getElementById('rangeLabelTop').innerHTML='Showing <b>'+RANGE.label+'</b>';
+  document.getElementById('rangeNote').innerHTML='Showing <b>'+RANGE.label+'</b> · '+pretty(s)+' → '+pretty(e)+' · '+daysBetween(s,e)+' days';
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',b.dataset.label===RANGE.label));
+  renderAll();
+}
+const mins=n=>(n||0).toFixed(1)+' min';
+
+// ---------- charts ----------
+let charts={}; function dead(id){if(charts[id]){charts[id].destroy();delete charts[id];}}
+Chart.defaults.font.family="'Inter',sans-serif"; Chart.defaults.plugins.legend.labels.boxWidth=12; Chart.defaults.plugins.legend.labels.font={size:11};
+
+// ---------- OVERVIEW ----------
+function kpi(c,lab,val,sub,span){return `<div class="kpi${span?' span2':''}" style="--c:${c}"><div class="lab"><span class="ic"></span>${lab}</div><div class="val">${val}</div><div class="sub">${sub||''}</div></div>`;}
+function renderOverview(){
+  const T=TOT;
+  const top=[...CUR].sort((a,b)=>b.gmv-a.gmv)[0];
+  document.getElementById('kpiRow1').innerHTML=
+    kpi('#0e8f86','GMV',money(T.gmv),money(T.days?T.gmv/T.days:0)+' per day')+
+    kpi('#2563eb','Orders',num(T.orders),num(T.days?T.orders/T.days:0)+' per day · '+num(T.delivered)+' delivered')+
+    kpi('#36417e','Avg Order Value',money(T.aov),'GMV ÷ delivered orders')+
+    kpi('#4b57a8','Items per order',(T.ipo||0).toFixed(1),num(T.items)+' items sold');
+  document.getElementById('kpiRow2').innerHTML=
+    kpi('#1f7fb6','Avg delivery time',mins(T.avgDel),'order to doorstep · target '+TARGET_MIN+' min')+
+    kpi(T.otp>=88?'#1f9d57':'#c98a2b','On-time (≤30 min)',pct(T.otp),num(T.onTime)+' orders on time')+
+    kpi(T.cr>3?'#d4564b':'#1f9d57','Cancellation rate',pct(T.cr),num(T.cancel)+' cancelled orders')+
+    kpi('#8a4f9e','Repeat order share',pct(T.repeat),num(T.newOrd)+' orders from new customers');
+  document.getElementById('kpiRow3').innerHTML=
+    kpi('#d4564b','Promo spend',money(T.promo),'discounts + marketing · '+pct(T.burn)+' of GMV')+
+    kpi('#1f9d57','Promo ROI',x(T.roi),money(T.promoGmv)+' promo GMV · target '+TARGET_ROI+'×')+
+    kpi('#11243f','Active zones',String(ZCUR.length),[...new Set(ZCUR.map(z=>z.city))].join(' + ')+' · '+CUR.filter(c=>c.gmv>0).length+' categories')+
+    kpi('#c98a2b','Top category',top?top.name:'—',top?money(top.gmv)+' GMV · '+pct(top.share)+' share':'');
+  renderOverviewCharts();
+}
+function renderOverviewCharts(){
+  const top=[...CUR].filter(p=>p.promo>0).sort((a,b)=>b.promo-a.promo).slice(0,10);
+  dead('top');
+  charts.top=new Chart(chTop,{data:{labels:top.map(p=>p.name),datasets:[
+    {type:'bar',label:'Promo Spend',data:top.map(p=>p.promo),backgroundColor:'#d4564b',borderRadius:4,yAxisID:'y'},
+    {type:'bar',label:'Promo GMV',data:top.map(p=>p.promoGmv),backgroundColor:'#0e8f86',borderRadius:4,yAxisID:'y'},
+    {type:'line',label:'Promo ROI',data:top.map(p=>+p.roi.toFixed(2)),borderColor:'#1f9d57',backgroundColor:'#1f9d57',yAxisID:'y1',tension:.3,pointRadius:3}]},
+    options:{maintainAspectRatio:false,scales:{y:{ticks:{callback:v=>money(v)}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v+'×'}}},
+      plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.dataset.yAxisID==='y1'?x(c.raw):money(c.raw))}}}}});
+  dead('share');
+  const sh=[...CUR].filter(p=>p.gmv>0).sort((a,b)=>b.gmv-a.gmv),t6=sh.slice(0,8),rest=sh.slice(8).reduce((a,p)=>a+p.gmv,0);
+  charts.share=new Chart(chShare,{type:'doughnut',data:{labels:[...t6.map(p=>p.name),'Others'],datasets:[{data:[...t6.map(p=>p.gmv),rest],backgroundColor:[...PALETTE.slice(0,8),'#cdd3e6'],borderWidth:2,borderColor:'#fff'}]},
+    options:{maintainAspectRatio:false,cutout:'58%',plugins:{legend:{position:'right'},tooltip:{callbacks:{label:c=>c.label+': '+money(c.raw)+' ('+(c.raw/(TOT.gmv||1)*100).toFixed(1)+'%)'}}}}});
+  dead('acos');
+  const byZ=[...ZCUR].sort((a,b)=>b.avgDel-a.avgDel);
+  const tline={id:'tl',afterDraw(c){const{ctx,chartArea:{left,right},scales:{y}}=c;if(!y)return;const yy=y.getPixelForValue(TARGET_MIN);ctx.save();ctx.strokeStyle='#b91c1c';ctx.setLineDash([5,4]);ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle='#b91c1c';ctx.font='11px Inter';ctx.textAlign='right';ctx.fillText('promise '+TARGET_MIN+' min',right-6,yy-5);ctx.restore();}};
+  charts.acos=new Chart(chAcos,{plugins:[tline],data:{labels:byZ.map(p=>p.name),datasets:[
+    {type:'bar',label:'Avg delivery (min)',data:byZ.map(p=>+p.avgDel.toFixed(1)),backgroundColor:byZ.map(p=>p.avgDel>TARGET_MIN?'#b91c1c':p.avgDel>27?'#c98a2b':'#1f9d57'),borderRadius:4,yAxisID:'y'},
+    {type:'line',label:'On-time ≤30 min',data:byZ.map(p=>+p.otp.toFixed(1)),borderColor:'#2563eb',backgroundColor:'#2563eb',yAxisID:'y1',tension:.3,pointRadius:2}]},
+    options:{maintainAspectRatio:false,scales:{y:{min:0,suggestedMax:36,ticks:{callback:v=>v+'m'}},y1:{position:'right',min:0,max:100,grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}},
+      plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.dataset.yAxisID==='y1'?pct(c.raw):mins(c.raw))}}}}});
+  dead('adorg');
+  const nw=TOT.newOrd,rep=TOT.orders-TOT.newOrd,den=TOT.orders||1;
+  const center={id:'ct',afterDraw(c){const{ctx,chartArea}=c;if(!chartArea)return;const cx=(chartArea.left+chartArea.right)/2,cy=(chartArea.top+chartArea.bottom)/2;ctx.save();ctx.textAlign='center';ctx.fillStyle='#64748b';ctx.font='11px Inter';ctx.fillText('Total orders',cx,cy-10);ctx.fillStyle='#0f1b2d';ctx.font='700 17px Poppins';ctx.fillText(num(TOT.orders),cx,cy+12);ctx.restore();}};
+  charts.adorg=new Chart(chAdOrg,{type:'doughnut',plugins:[center],data:{labels:['Repeat customers','New customers'],datasets:[{data:[rep,nw],backgroundColor:['#2563eb','#1f9d57'],borderWidth:2,borderColor:'#fff'}]},
+    options:{maintainAspectRatio:false,cutout:'68%',plugins:{
+      legend:{position:'bottom',labels:{font:{size:12},generateLabels:ch=>{const d=ch.data.datasets[0].data,bg=ch.data.datasets[0].backgroundColor;return ch.data.labels.map((l,i)=>({text:l+'  '+(d[i]/den*100).toFixed(0)+'%',fillStyle:bg[i],strokeStyle:bg[i],lineWidth:0,index:i}));}}},
+      tooltip:{callbacks:{label:c=>c.label+': '+num(c.raw)+' orders ('+(c.raw/den*100).toFixed(1)+'%)'}}}}});
+}
+
+// ---------- CATEGORIES & ZONES ----------
+function renderTopline(){
+  const T=TOT;
+  const stats=[['GMV',money(T.gmv)],['Orders',num(T.orders)],['AOV',money(T.aov)],['Items',num(T.items)],
+    ['Avg Delivery',mins(T.avgDel)],['On-time ≤30m',pct(T.otp)],['Cancel Rate',pct(T.cr)],['Promo ROI',x(T.roi)]];
+  document.getElementById('topline').innerHTML=
+    `<div class="topline"><div class="tl-head">📊 Top Line Performance<span class="tl-range">${RANGE.label} · ${CUR.filter(c=>c.gmv>0).length} categories · ${ZCUR.length} zones</span></div>
+     <div class="tl-stats">`+stats.map(s=>`<div><span class="tv">${s[1]}</span><span class="tk">${s[0]}</span></div>`).join('')+`</div></div>`;
+}
+let sortK='gmv',sortDir=-1,zsortK='orders',zsortDir=-1,filt='all';
+const BMAP={star:['b-star','★ Star'],good:['b-good','Healthy'],watch:['b-watch','Watch'],alert:['b-alert','Attention']};
+function sortRows(rows,k,dir){return rows.sort((a,b)=>{const av=a[k],bv=b[k];return (typeof av==='string'?av.localeCompare(bv):(av-bv))*dir;});}
+function passFilt(p){return filt==='all'||(filt==='good'?(p.status==='good'||p.status==='star'):p.status===filt);}
+function renderProducts(){
+  renderTopline();
+  const q=(document.getElementById('search').value||'').toLowerCase();
+  let rows=sortRows(CUR.filter(p=>(p.name+p.code).toLowerCase().includes(q)&&passFilt(p)),sortK,sortDir);
+  document.getElementById('pbody').innerHTML=rows.map(p=>{const b=BMAP[p.status];
+    return `<tr><td class="l"><div class="prod"><span class="pn">${p.name}</span><span class="sk">${p.code}</span></div></td>
+      <td>${money(p.gmv)}</td><td>${pct(p.share)}</td><td>${num(p.items)}</td><td>${pct(p.pen)}</td>
+      <td>${money(p.promo)}</td><td>${money(p.promoGmv)}</td>
+      <td style="color:${p.roi<4.5?'#b91c1c':p.roi<6.5?'#b45309':'#15803d'};font-weight:600">${p.roi?x(p.roi):'–'}</td>
+      <td>${pct(p.burn)}</td><td style="color:${p.qcr>2.6?'#b91c1c':p.qcr>1.8?'#b45309':'inherit'}">${pct(p.qcr)}</td>
+      <td class="l"><span class="badge ${b[0]}">${b[1]}</span></td></tr>`;
+  }).join('')||`<tr><td colspan="11" style="text-align:center;padding:24px;color:#888">No categories match.</td></tr>`;
+  let zrows=sortRows(ZCUR.filter(z=>(z.name+z.code+z.city).toLowerCase().includes(q)&&passFilt(z)),zsortK,zsortDir);
+  document.getElementById('zbody').innerHTML=zrows.map(z=>{const b=BMAP[z.status];
+    return `<tr><td class="l"><div class="prod"><span class="pn">${z.name}</span><span class="sk">${z.code} · ${z.city}${z.open?' · opened '+prettyShort(z.open):''}</span></div></td>
+      <td>${num(z.orders)}</td><td>${num(z.delivered)}</td>
+      <td style="color:${z.avgDel>TARGET_MIN?'#b91c1c':z.avgDel>27?'#b45309':'#15803d'};font-weight:600">${mins(z.avgDel)}</td>
+      <td>${pct(z.otp)}</td><td style="color:${z.cr>4?'#b91c1c':z.cr>3?'#b45309':'inherit'}">${pct(z.cr)}</td>
+      <td>${pct(z.repeat)}</td><td>${num(z.newOrd)}</td><td>${pct(z.promoRate)}</td>
+      <td class="l"><span class="badge ${b[0]}">${b[1]}</span></td></tr>`;
+  }).join('')||`<tr><td colspan="10" style="text-align:center;padding:24px;color:#888">No zones match.</td></tr>`;
+  document.querySelectorAll('#ptable thead th').forEach(th=>th.classList.toggle('sorted',th.dataset.k===sortK));
+  document.querySelectorAll('#ztable thead th').forEach(th=>th.classList.toggle('sorted',th.dataset.k===zsortK));
+}
+
+// ---------- CAMPAIGNS (names + counts only) ----------
+const CTYPE={Coupon:'Auto',Bank:'Exact',CRM:'PT',Membership:'Video',Influencer:'SB',Sampling:'Manual'};
+function campType(n){const m=n.match(/\(([^)]+)\)\s*$/);const t=m?m[1].split(' ')[0]:'Coupon';return CTYPE[t]?t:'Coupon';}
+function fillCampProd(){const names=[...new Set(CAMPAIGN_GROUPS.map(g=>g.p))];document.getElementById('campProd').innerHTML='<option value="all">All categories</option>'+names.map(n=>`<option>${n}</option>`).join('');}
+const CAMP_KEY='fcdash_campaigns_v1';
+function getCampState(){try{return JSON.parse(localStorage.getItem(CAMP_KEY))||{status:{},added:{}};}catch(e){return{status:{},added:{}};}}
+function saveCampState(s){localStorage.setItem(CAMP_KEY,JSON.stringify(s));}
+function cycleCamp(name){if(!EDIT)return;const s=getCampState();const nx={active:'paused',paused:'draft',draft:'active'}[s.status[name]||'active'];s.status[name]=nx;saveCampState(s);renderCampaigns();}
+function addCampaign(prod){if(!EDIT){openPin();return;}const n=(prompt('New campaign name for "'+prod+'":')||'').trim();if(!n)return;const s=getCampState();(s.added[prod]=s.added[prod]||[]).push(n);saveCampState(s);renderCampaigns();}
+function renderCampaigns(){
+  const st=getCampState();
+  const q=(document.getElementById('campSearch').value||'').toLowerCase(),pf=document.getElementById('campProd').value||'all';
+  const all=CAMPAIGN_GROUPS.map(g=>({p:g.p,a:g.a,camps:[...g.c,...(st.added[g.p]||[])]}));
+  const groups=all.filter(g=>pf==='all'||g.p===pf);
+  const stOf=(g,n)=>st.status[n]||((CAMPAIGN_GROUPS.find(z=>z.p===g.p).off||[]).includes(n)?'paused':'active');
+  let total=0,live=0; all.forEach(g=>g.camps.forEach(n=>{total++; if(stOf(g,n)==='active')live++;}));
+  const byP={}; CUR.forEach(c=>byP[c.name]=c);
+  document.getElementById('campWrap').innerHTML=
+    `<div class="card" style="margin-bottom:12px"><h3>Campaigns by category</h3>
+     <p class="hint"><b style="color:var(--green)">${live} live</b> · ${total-live} paused/draft · ${total} total across ${CAMPAIGN_GROUPS.length} categories. Types: Coupon · Bank offer · CRM push · Membership · Influencer · Sampling. ${EDIT?'Tap a status to cycle Active → Paused → Draft.':'Unlock editing (top-right) to change campaign status.'}</p></div>`+
+    groups.map(g=>{const camps=g.camps.filter(n=>(n+g.p).toLowerCase().includes(q));
+      const liveG=g.camps.filter(n=>stOf(g,n)==='active').length; const c=byP[g.p];
+      return `<div class="camp-group"><div class="camp-head"><span class="pname">${g.p}</span><span class="pasin">${g.a.join(', ')}${c?' · promo '+money(c.promo)+' · ROI '+x(c.roi):''}</span>
+        <span class="pcount">${liveG}/${g.camps.length} live</span><button class="addcamp edit-only" data-prod="${g.p}">+ Campaign</button></div>`+
+        camps.map(n=>{const t=campType(n),stt=stOf(g,n);
+          return `<div class="camp-row"><span class="ctype ${CTYPE[t]}">${t}</span><span class="cn">${n}</span>
+            <button class="cstatus s-${stt}" data-camp="${encodeURIComponent(n)}">${stt}</button></div>`;}).join('')+
+        `</div>`;}).join('');
+}
+
+// ---------- FORECAST (month-wise GMV) ----------
+function monthSeries(ym){
+  return DAYS.filter(d=>d.date.startsWith(ym)).map(d=>({date:d.date,total:d.c.reduce((a,p)=>a+(p.gmv||0),0),orders:d.z.reduce((a,p)=>a+(p.orders||0),0)}));
+}
+let fcMonth=LATEST.slice(0,7);
+function renderForecast(){
+  const months=[...new Set(DAYS.map(d=>d.date.slice(0,7)))];
+  document.getElementById('fcMonths').innerHTML=months.map(m=>{const[y,mm]=m.split('-');return `<button class="mini-btn" data-m="${m}" style="background:${m===fcMonth?'var(--navy)':'#eef0f7'};color:${m===fcMonth?'#fff':'var(--ink)'}">${MON[+mm-1]} ${y}</button>`;}).join('');
+  const ser=monthSeries(fcMonth);
+  const[y,mm]=fcMonth.split('-').map(Number); const dim=new Date(y,mm,0).getDate();
+  const vals=ser.map(d=>d.total); const n=vals.length;
+  const soFar=vals.reduce((a,b)=>a+b,0), ordSoFar=ser.reduce((a,d)=>a+d.orders,0);
+  // run-rate is driven by the currently-selected date range (top bar)
+  const rangeDays=daysBetween(RANGE.start,RANGE.end);
+  const rrBase=TOT.gmv||0;
+  const rr=rangeDays?rrBase/rangeDays:0;
+  const remain=Math.max(0,dim-n); const close=soFar+rr*remain;
+  const isCurrent=fcMonth===LATEST.slice(0,7);
+  document.getElementById('fcBoxes').innerHTML=[
+    ['#0e8f86','GMV so far ('+MON[mm-1]+' 1–'+n+')',money(soFar),num(ordSoFar)+' orders · data till '+prettyShort(LATEST)],
+    ['#36417e','Projected '+MON[mm-1]+' close',isCurrent?money(close):money(soFar),isCurrent?'+'+remain+' days left · '+money(rr)+'/day':'month complete'],
+    ['#c98a2b','Daily run-rate',money(rr),'from '+RANGE.label+' · '+rangeDays+' days'],
+    ['#1f7fb6','Annualised GMV run-rate',money(rr*365),'≈ $'+(rr*365/88/1e6).toFixed(1)+'M at ₹88/$'],
+  ].map(b=>`<div class="stat" style="--c:${b[0]}"><div class="t">${b[1]}</div><div class="p">${b[2]}</div><div class="d">${b[3]}</div></div>`).join('');
+  dead('fc');
+  const labels=ser.map(d=>String(parseInt(d.date.slice(8))));
+  const fdates=[]; for(let i=n+1;i<=dim;i++) fdates.push(String(i));
+  const actual=[...vals,...Array(Math.max(0,dim-n)).fill(null)];
+  const proj=isCurrent&&n? [...Array(n-1).fill(null),vals[n-1],...Array(dim-n).fill(0).map(()=>rr)]:[];
+  const datasets=[{label:'Daily GMV',data:actual,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.08)',borderWidth:2,pointRadius:2,tension:.25,fill:true}];
+  if(isCurrent&&remain>0) datasets.push({label:'Projection',data:proj,borderColor:'#c98a2b',borderDash:[6,4],borderWidth:2,pointRadius:0,tension:.25});
+  charts.fc=new Chart(chForecast,{type:'line',data:{labels:[...labels,...fdates],datasets},
+    options:{maintainAspectRatio:false,interaction:{intersect:false,mode:'index'},scales:{y:{ticks:{callback:v=>money(v)}},x:{title:{display:true,text:MON[mm-1]+' '+y,font:{size:11}}}},
+      plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.raw==null?'–':money(c.raw))}}}}});
+}
+
+// ---------- SUMMARY ----------
+function renderSummary(){
+  const T=TOT;
+  const act=CUR.filter(p=>p.gmv>0);
+  const topSales=[...act].sort((a,b)=>b.gmv-a.gmv)[0];
+  const topRoi=[...act].filter(p=>p.promo>0).sort((a,b)=>b.roi-a.roi)[0];
+  const topUnits=[...act].sort((a,b)=>b.items-a.items)[0];
+  const bigSpend=[...act].sort((a,b)=>b.promo-a.promo)[0];
+  const fastest=[...ZCUR].sort((a,b)=>a.avgDel-b.avgDel)[0];
+  const slowest=[...ZCUR].sort((a,b)=>b.avgDel-a.avgDel)[0];
+  const worstQ=[...act].sort((a,b)=>b.qcr-a.qcr)[0];
+  document.getElementById('sumText').innerHTML=
+    `In <b>${RANGE.label}</b>, FirstClub delivered <b>${num(T.delivered)}</b> of ${num(T.orders)} orders for <b>${money(T.gmv)}</b> GMV, an <b>average order value of ${money(T.aov)}</b> with ${(T.ipo||0).toFixed(1)} items per basket. `+
+    `Orders reached customers in <b>${mins(T.avgDel)}</b> on average and <b>${pct(T.otp)}</b> landed inside the 30-minute promise; <b>${pct(T.cr)}</b> were cancelled. `+
+    `Repeat customers placed <b>${pct(T.repeat)}</b> of orders. Promotions cost <b>${money(T.promo)}</b> (${pct(T.burn)} of GMV) and returned <b>${x(T.roi)}</b> in promo GMV. `+
+    `${topSales?`The revenue leader is <b>${topSales.name}</b> (${pct(topSales.share)} of GMV).`:''}`;
+  const boxes=[
+    topSales&&['#36417e','🏆 Top category',topSales.name,money(topSales.gmv)+' GMV · '+pct(topSales.share)],
+    topRoi&&['#1f9d57','⚡ Best promo ROI',topRoi.name,x(topRoi.roi)+' · burn '+pct(topRoi.burn)],
+    topUnits&&['#2563eb','📦 Most items sold',topUnits.name,num(topUnits.items)+' items'],
+    bigSpend&&['#d4564b','💸 Biggest promo spend',bigSpend.name,money(bigSpend.promo)+' promo spend'],
+    fastest&&['#0e8f86','🚚 Fastest zone',fastest.name,mins(fastest.avgDel)+' · '+pct(fastest.otp)+' on time'],
+    slowest&&['#b45309','🔧 Needs attention',slowest.name,mins(slowest.avgDel)+' avg · '+pct(slowest.otp)+' on time'],
+    worstQ&&['#8a4f9e','🥑 Highest quality refunds',worstQ.name,pct(worstQ.qcr)+' of orders incl. it'],
+    ['#1f7fb6','🔁 Repeat order share',pct(T.repeat),num(T.orders-T.newOrd)+' repeat orders'],
+  ].filter(Boolean);
+  document.getElementById('sumBoxes').innerHTML=boxes.map(b=>`<div class="stat" style="--c:${b[0]}"><div class="t">${b[1]}</div><div class="p">${b[2]}</div><div class="d">${b[3]}</div></div>`).join('');
+}
+
+// ---------- ALERTS (detailed, no count) ----------
+function concernsC(o){
+  const r=[]; if(!o.gmv) return r;
+  if(o.qcr>2.6) r.push(['alert',`Quality refunds on <b>${pct(o.qcr)}</b> of orders that include this category — check supplier batches and the in-store QC step.`]);
+  else if(o.qcr>1.8) r.push(['watch',`Quality refunds at <b>${pct(o.qcr)}</b> — above the 1.8% comfort level for a quality-first promise.`]);
+  if(o.promo>100000&&o.roi<4.5) r.push(['alert',`Low promo ROI <b>${x(o.roi)}</b> on <b>${money(o.promo)}</b> spend — only ${money(o.promoGmv)} of promo GMV. Cut deep coupons or retarget.`]);
+  else if(o.roi<6.5) r.push(['watch',`Promo ROI <b>${x(o.roi)}</b> is under the ${TARGET_ROI}× target.`]);
+  if(o.burn>12) r.push(['alert',`Discount burn <b>${pct(o.burn)}</b> of category GMV — margin is being given away.`]);
+  else if(o.burn>8) r.push(['watch',`Discount burn <b>${pct(o.burn)}</b> of GMV is on the high side.`]);
+  if(o.promoShare>45) r.push(['watch',`<b>${pct(o.promoShare)}</b> of this category's GMV comes with a promo — demand may drop if offers stop.`]);
+  return r;
+}
+function concernsZ(o){
+  const r=[]; if(!o.orders) return r;
+  if(o.avgDel>TARGET_MIN) r.push(['alert',`Average delivery <b>${mins(o.avgDel)}</b> breaks the ${TARGET_MIN}-minute promise — review rider supply at peak hours and store picking time.`]);
+  else if(o.avgDel>27) r.push(['watch',`Average delivery <b>${mins(o.avgDel)}</b> is close to the ${TARGET_MIN}-minute promise.`]);
+  if(o.otp<70) r.push(['alert',`Only <b>${pct(o.otp)}</b> of orders delivered within 30 minutes.`]);
+  else if(o.otp<80) r.push(['watch',`On-time rate <b>${pct(o.otp)}</b> is below the 80% floor.`]);
+  if(o.cr>4) r.push(['alert',`Cancellation rate <b>${pct(o.cr)}</b> — check stock-outs and delayed orders being cancelled by customers.`]);
+  else if(o.cr>3) r.push(['watch',`Cancellation rate <b>${pct(o.cr)}</b> is above the 3% threshold.`]);
+  return r;
+}
+function renderAlerts(){
+  const flagged=[...ZCUR.map(p=>({p,r:concernsZ(p),z:1})),...CUR.map(p=>({p,r:concernsC(p),z:0}))].filter(o=>o.r.length)
+    .sort((a,b)=>(b.r.some(x=>x[0]==='alert'))-(a.r.some(x=>x[0]==='alert'))||b.z-a.z||(b.p.gmv||b.p.orders*TOT.aov)-(a.p.gmv||a.p.orders*TOT.aov));
+  const wrap=document.getElementById('alertWrap');
+  if(!flagged.length){wrap.innerHTML=`<div class="empty">✅ No categories or zones breaching thresholds in <b>${RANGE.label}</b>. Everything's healthy.</div>`;return;}
+  const urgent=flagged.filter(o=>o.r.some(x=>x[0]==='alert')).length;
+  wrap.innerHTML=`<div class="card" style="margin-bottom:14px"><h3>Action needed</h3><p class="hint">${urgent} urgent · ${flagged.length-urgent} to watch · for ${RANGE.label}. Thresholds: delivery &gt;${TARGET_MIN} min, on-time &lt;80%, cancellations &gt;3%, quality refunds &gt;1.8%, promo ROI &lt;6.5×, discount burn &gt;8%.</p></div>`+
+    flagged.map(o=>{const lv=o.r.some(x=>x[0]==='alert')?'alert':'watch';const col=lv==='alert'?'#b91c1c':'#b45309';const p=o.p;
+      const foot=o.z?`Zone · ${num(p.orders)} orders · ${mins(p.avgDel)} avg · ${pct(p.otp)} on time · ${pct(p.cr)} cancelled`
+        :`Category · GMV ${money(p.gmv)} · Promo ${money(p.promo)} · ROI ${x(p.roi)} · ${num(p.lines)} orders`;
+      return `<div class="alert-card" style="--c:${col}"><div class="top"><div class="sku">${p.name} <span style="font-size:11px;color:#94a3b8;font-weight:500">${p.code}</span></div>
+        <span class="badge ${lv==='alert'?'b-alert':'b-watch'}">${lv==='alert'?'Urgent':'Watch'}</span></div>
+        <ul>${o.r.map(t=>`<li>${t[1]}</li>`).join('')}</ul>
+        <div style="font-size:11.5px;color:#94a3b8;margin-top:8px">${foot}</div></div>`;}).join('');
+}
+
+// ---------- COMPARE ----------
+function rangeFromControls(pre,cs,ce){
+  if(pre&&pre!=='custom'){const[s,e]=presetRange(isNaN(+pre)?pre:+pre);return[s,e];}
+  return[cs,ce];
+}
+function delta(a,b,lowerBetter){const d=a?(b-a)/a*100:(b?100:0);const good=lowerBetter?d<0:d>0;const cls=Math.abs(d)<1?'flat':good?'up':'down',ar=d>0?'▲':d<0?'▼':'■';return `<span class="delta ${cls}">${ar}${Math.abs(d).toFixed(Math.abs(d)<10?1:0)}%</span>`;}
+function renderCompare(){
+  const presetOpts=PRESETS.map(p=>`<option value="${p[1]}">${p[0]}</option>`).join('')+'<option value="custom">Custom range…</option>';
+  document.getElementById('cmpWrap').innerHTML=`
+    <div class="cmp-pick">
+      <div class="seg"><b>A</b><select id="aPre">${presetOpts}</select><span id="aCustom" class="cust"><input type="date" id="aS"><span>→</span><input type="date" id="aE"></span></div>
+      <div class="seg"><b>vs&nbsp; B</b><select id="bPre">${presetOpts}</select><span id="bCustom" class="cust"><input type="date" id="bS"><span>→</span><input type="date" id="bE"></span></div>
+      <button class="mini-btn" id="cmpApply">Apply</button></div>
+    <div class="stat-grid" id="cmpWinners"></div>
+    <div class="card" style="margin-bottom:14px"><h3>Business KPIs — A vs B</h3><p class="hint">Daily averages for volume metrics, so ranges of different length compare fairly. Green = better, red = worse.</p>
+      <div class="tablewrap"><table id="cmpKpi"><thead></thead><tbody></tbody></table></div></div>
+    <div class="card"><h3 id="cmpTitle">Head-to-head — every category, every metric</h3><p class="hint" id="cmpHint"></p>
+      <div class="tablewrap"><table id="cmpTable"><thead></thead><tbody></tbody></table></div></div>`;
+  const aPre=document.getElementById('aPre'),bPre=document.getElementById('bPre');
+  aPre.value='lm'; bPre.value='tm';
+  ['aS','aE'].forEach((id,i)=>document.getElementById(id).value=presetRange('lm')[i]);
+  ['bS','bE'].forEach((id,i)=>document.getElementById(id).value=presetRange('tm')[i]);
+  const toggleCustom=()=>{document.getElementById('aCustom').style.display=aPre.value==='custom'?'inline-flex':'none';
+    document.getElementById('bCustom').style.display=bPre.value==='custom'?'inline-flex':'none';};
+  function draw(){
+    const[as,ae]=rangeFromControls(aPre.value,document.getElementById('aS').value,document.getElementById('aE').value);
+    const[bs,be]=rangeFromControls(bPre.value,document.getElementById('bS').value,document.getElementById('bE').value);
+    if(!as||!bs)return;
+    const RA=aggregate(as,ae),RB=aggregate(bs,be),A=RA.C,B=RB.C,TA=RA.T,TB=RB.T;
+    const am={};A.forEach(p=>am[p.id]=p);
+    const Bact=B.filter(p=>p.gmv>0);
+    const winS=[...Bact].sort((a,b)=>b.gmv-a.gmv)[0];
+    const winR=[...Bact].filter(p=>p.promo>0).sort((a,b)=>b.roi-a.roi)[0];
+    const winU=[...Bact].sort((a,b)=>b.items-a.items)[0];
+    const da=TA.days||1,db=TB.days||1;
+    const grow=Bact.map(p=>{const pa=am[p.id];const base=pa?pa.gmv/da:0;const cur=p.gmv/db;return{p,d:base?(cur-base)/base*100:(cur?100:0),cur,base};}).filter(o=>o.base>0).sort((a,b)=>b.d-a.d)[0];
+    const medal=['🥇','⚡','📦','🚀'];
+    const wins=[winS&&['#36417e','Top category overall',winS.name,money(winS.gmv)],
+      winR&&['#1f9d57','Top promo ROI',winR.name,x(winR.roi)],
+      winU&&['#2563eb','Top item seller',winU.name,num(winU.items)+' items'],
+      grow&&['#c98a2b','Biggest grower (A→B)',grow.p.name,(grow.d>=0?'+':'')+grow.d.toFixed(0)+'% GMV per day']].filter(Boolean);
+    document.getElementById('cmpWinners').innerHTML=wins.map((b,i)=>`<div class="stat winner" style="--c:${b[0]}"><span class="medal">${medal[i]}</span><div class="t">${b[1]}</div><div class="p">${b[2]}</div><div class="d">${b[3]}</div></div>`).join('');
+    const K=[['GMV per day',TA.gmv/da,TB.gmv/db,money,0],['Orders per day',TA.orders/da,TB.orders/db,num,0],['Avg order value',TA.aov,TB.aov,money,0],
+      ['Items per order',TA.ipo,TB.ipo,v=>(v||0).toFixed(2),0],['Avg delivery time',TA.avgDel,TB.avgDel,mins,1],['On-time ≤30 min',TA.otp,TB.otp,pct,0],
+      ['Cancellation rate',TA.cr,TB.cr,pct,1],['Repeat order share',TA.repeat,TB.repeat,pct,0],['New customers per day',TA.newOrd/da,TB.newOrd/db,num,0],
+      ['Promo spend per day',TA.promo/da,TB.promo/db,money,1],['Promo ROI',TA.roi,TB.roi,x,0],['Discount burn',TA.burn,TB.burn,pct,1],['Quality refunds',TA.qcr,TB.qcr,pct,1]];
+    document.querySelector('#cmpKpi thead').innerHTML=`<tr><th class="l">Metric</th><th>A</th><th>B</th><th>Δ</th></tr>`;
+    document.querySelector('#cmpKpi tbody').innerHTML=K.map(k=>`<tr><td class="l">${k[0]}</td><td>${k[3](k[1])}</td><td>${k[3](k[2])}</td><td>${delta(k[1],k[2],k[4])}</td></tr>`).join('');
+    document.getElementById('cmpHint').textContent=`A: ${prettyShort(as)}–${prettyShort(ae)} (${da} days)  vs  B: ${prettyShort(bs)}–${prettyShort(be)} (${db} days) · all metrics shown for B, with A→B change in GMV per day.`;
+    document.querySelector('#cmpTable thead').innerHTML=`<tr><th class="l">Category</th><th>A GMV</th><th>B GMV</th><th>Δ / day</th><th>B Promo GMV</th><th>B Promo Spend</th><th>B ROI</th><th>B Burn</th><th>B Items</th><th>B Quality Refunds</th></tr>`;
+    const rows=Bact.sort((a,b)=>b.gmv-a.gmv);
+    document.querySelector('#cmpTable tbody').innerHTML=rows.map(p=>{const pa=am[p.id]||blankC(p.id);
+      return `<tr><td class="l">${p.name}</td><td>${money(pa.gmv)}</td><td>${money(p.gmv)}</td><td>${delta(pa.gmv/da,p.gmv/db,0)}</td>
+        <td>${money(p.promoGmv)}</td><td>${money(p.promo)}</td><td>${p.roi?x(p.roi):'–'}</td><td>${pct(p.burn)}</td><td>${num(p.items)}</td><td>${pct(p.qcr)}</td></tr>`;
+    }).join('');
+  }
+  aPre.onchange=()=>{toggleCustom();if(aPre.value!=='custom')draw();};
+  bPre.onchange=()=>{toggleCustom();if(bPre.value!=='custom')draw();};
+  document.getElementById('cmpApply').onclick=draw;
+  toggleCustom(); draw();
+}
+
+// ---------- orchestrate ----------
+function renderAll(){renderOverview();renderProducts();renderCampaigns();renderForecast();renderSummary();renderAlerts();renderCompare();}
+
+// ---------- custom-range calendar (click start, then end) ----------
+let calMonth=LATEST.slice(0,7), calS=null, calE=null;
+function renderCal(){
+  const[y,m]=calMonth.split('-').map(Number);
+  document.getElementById('calTitle').textContent=MON[m-1]+' '+y;
+  const first=new Date(y,m-1,1), dim=new Date(y,m,0).getDate(), offset=(first.getDay()+6)%7;
+  let html='';
+  for(let i=0;i<offset;i++) html+='<div class="cal-cell empty"></div>';
+  for(let d=1;d<=dim;d++){
+    const ds=calMonth+'-'+String(d).padStart(2,'0'); const disabled=ds<FIRST||ds>LATEST;
+    let cls='cal-cell';
+    if(disabled) cls+=' disabled';
+    else if(calS&&calE){ if(ds===calS&&ds===calE)cls+=' single'; else if(ds===calS)cls+=' end1'; else if(ds===calE)cls+=' end2'; else if(ds>calS&&ds<calE)cls+=' inrange'; }
+    else if(calS&&ds===calS) cls+=' single';
+    html+=`<div class="${cls}" data-d="${ds}">${d}</div>`;
+  }
+  document.getElementById('calGrid').innerHTML=html;
+  const sel=document.getElementById('calSel'), ap=document.getElementById('calApply');
+  if(calS&&calE){ sel.textContent=prettyShort(calS)+' → '+prettyShort(calE)+' · '+daysBetween(calS,calE)+' days'; ap.disabled=false; }
+  else if(calS){ sel.textContent=prettyShort(calS)+' → pick end date…'; ap.disabled=false; }
+  else { sel.textContent='Pick a start date…'; ap.disabled=true; }
+}
+function calClick(ds){
+  if(!calS || (calS&&calE)){ calS=ds; calE=null; }
+  else { if(ds>=calS) calE=ds; else { calE=calS; calS=ds; } }
+  renderCal();
+}
+function calShift(dir){ const[y,m]=calMonth.split('-').map(Number); let nm=m+dir,ny=y; if(nm<1){nm=12;ny--;} if(nm>12){nm=1;ny++;} calMonth=ny+'-'+String(nm).padStart(2,'0'); renderCal(); }
+
+// ---------- init ----------
+function init(){
+  if(window.LOGOS) document.getElementById('brandLogo').src=LOGOS.brand;
+  document.getElementById('mgr').textContent=D.brand.manager;
+  document.getElementById('freshness').textContent='Data till '+prettyShort(LATEST);
+  document.getElementById('presets').innerHTML=PRESETS.map(p=>`<button data-label="${p[0]}" data-key="${p[1]}">${p[0]}</button>`).join('');
+  document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{const[s,e]=presetRange(isNaN(+b.dataset.key)?b.dataset.key:+b.dataset.key);setRange(s,e,b.dataset.label);document.getElementById('dpanel').classList.remove('open');});
+  document.getElementById('dateChip').onclick=e=>{e.stopPropagation();const dp=document.getElementById('dpanel');const opening=!dp.classList.contains('open');dp.classList.toggle('open');if(opening){calS=null;calE=null;renderCal();}};
+  document.getElementById('dpanel').addEventListener('click',e=>e.stopPropagation());
+  document.addEventListener('click',()=>document.getElementById('dpanel').classList.remove('open'));
+  document.getElementById('calPrev').onclick=()=>calShift(-1);
+  document.getElementById('calNext').onclick=()=>calShift(1);
+  document.getElementById('calGrid').addEventListener('click',e=>{const c=e.target.closest('.cal-cell');if(c&&c.dataset.d&&!c.classList.contains('disabled')&&!c.classList.contains('empty'))calClick(c.dataset.d);});
+  document.getElementById('calApply').onclick=()=>{if(calS){setRange(calS,calE||calS,'Custom');document.getElementById('dpanel').classList.remove('open');}};
+  renderCal();
+  document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(z=>z.classList.remove('active'));document.querySelectorAll('.view').forEach(z=>z.classList.remove('active'));t.classList.add('active');document.getElementById('v-'+t.dataset.v).classList.add('active');});
+  document.getElementById('search').oninput=renderProducts;
+  document.getElementById('statusFilter').onchange=e=>{filt=e.target.value;renderProducts();};
+  document.querySelectorAll('#ptable thead th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k==='status')return;if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=(k==='name')?1:-1;}renderProducts();});
+  document.querySelectorAll('#ztable thead th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(k==='status')return;if(zsortK===k)zsortDir*=-1;else{zsortK=k;zsortDir=(k==='name')?1:-1;}renderProducts();});
+  fillCampProd();
+  document.getElementById('campSearch').oninput=renderCampaigns;
+  document.getElementById('campProd').onchange=renderCampaigns;
+  document.getElementById('campWrap').addEventListener('click',e=>{
+    const cs=e.target.closest('.cstatus'); if(cs){cycleCamp(decodeURIComponent(cs.dataset.camp));return;}
+    const ac=e.target.closest('.addcamp'); if(ac){addCampaign(ac.dataset.prod);}
+  });
+  document.getElementById('fcMonths').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){fcMonth=b.dataset.m;renderForecast();}});
+  initEditUI();
+  const[s,e]=presetRange('tm'); setRange(s,e,'This month');
+  _inited=true;
+}
+
+/* ===================== EDITOR MODE (passcode) ===================== */
+const PASS='221423', EDIT_KEY='fcdash_edit_v1';
+let EDIT=false, _inited=false;
+function applyEditClass(){
+  document.body.classList.toggle('edit-on',EDIT);
+  const t=document.getElementById('editToggle');
+  if(t){t.classList.toggle('on',EDIT);
+    document.getElementById('editIcon').textContent=EDIT?'🔓':'🔒';
+    document.getElementById('editLabel').textContent=EDIT?'Editing — tap to lock':'View only';}
+}
+function setEdit(on){
+  EDIT=on; if(on)sessionStorage.setItem(EDIT_KEY,'1'); else sessionStorage.removeItem(EDIT_KEY);
+  applyEditClass();
+  if(_inited&&RANGE.start) renderAll();
+}
+// ---- PIN keypad ----
+let pinBuf='';
+function buildPad(){const pad=document.getElementById('pinPad');if(!pad)return;
+  const keys=['1','2','3','4','5','6','7','8','9','','0','⌫'];
+  pad.innerHTML=keys.map(k=>k===''?'<button class="ghost" disabled></button>':`<button data-k="${k}">${k}</button>`).join('');}
+function renderDots(){const d=document.getElementById('pinDots');if(!d)return;
+  d.innerHTML=Array.from({length:6},(_,i)=>`<span class="${i<pinBuf.length?'f':''}"></span>`).join('');}
+function openPin(){pinBuf='';renderDots();const e=document.getElementById('pinErr');if(e)e.textContent='';
+  document.getElementById('pinModal').classList.add('open');}
+function closePin(){document.getElementById('pinModal').classList.remove('open');}
+function pinPress(k){
+  if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);renderDots();return;}
+  if(pinBuf.length>=6)return;
+  pinBuf+=k;renderDots();
+  if(pinBuf.length===6){
+    if(pinBuf===PASS){closePin();setEdit(true);const ut=document.querySelector('.tab[data-v="campaigns"]');if(ut)ut.click();}
+    else{const c=document.getElementById('pinCard');c.classList.add('err');
+      document.getElementById('pinErr').textContent='Wrong passcode — try again';
+      setTimeout(()=>{c.classList.remove('err');pinBuf='';renderDots();},460);}
+  }
+}
+function initEditUI(){
+  buildPad();
+  const t=document.getElementById('editToggle'); if(t) t.onclick=()=>{ if(EDIT)setEdit(false); else openPin(); };
+  document.getElementById('pinClose').onclick=closePin;
+  document.getElementById('pinModal').addEventListener('click',e=>{if(e.target.id==='pinModal')closePin();});
+  document.getElementById('pinPad').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)pinPress(b.dataset.k);});
+  document.addEventListener('keydown',e=>{ if(!document.getElementById('pinModal').classList.contains('open'))return;
+    if(/^[0-9]$/.test(e.key))pinPress(e.key); else if(e.key==='Backspace')pinPress('⌫'); else if(e.key==='Escape')closePin(); });
+  if(sessionStorage.getItem(EDIT_KEY)==='1') EDIT=true;
+  applyEditClass();
+}
+
+if(D&&D.days&&D.days.length) init();
+else document.body.innerHTML='<div style="padding:40px;font-family:sans-serif">No daily data found.</div>';
+
+</script>
+</body>
+</html>
